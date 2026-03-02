@@ -1,0 +1,21 @@
+# Python (FastAPI için gerekli)
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+
+# Veritabanı (Eğer yerel sqlite kullanırsanız)
+*.sqlite3
+
+# IDE / Editör
+.vscode/
+.idea/
+
+# Sistem
+.DS_Store
+Thumbs.db
+
+# Log dosyaları
+*.log

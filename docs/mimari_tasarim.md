@@ -1,0 +1,1 @@
+# 🏗️ Mimari Tasarım Dokümanı - Sorumlu: Ceren Yılmaz

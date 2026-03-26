@@ -82,6 +82,37 @@ Sistemi kullanacak veya sistemden dolaylı olarak etkilenecek paydaşlar:
     * *Hastanelerdeki hastalar sistemi doğrudan kullanmayacak olsalar bile sistemden dolaylı olarak en çok etkilenecek olan paydaşlardır.*
 * **Sistem Yöneticileri:** Yazılımın bakımını yapacak ve veritabanı yönetimini sağlayacak kişi/kişiler.
     * *İlk aşamada buradaki paydaşlar yine bizim ekibimizin üyeleri olacaktır. Ancak olur da projemiz kabul görüp demodan gerçek hayata uyarlanırsa bu kısım için gerekli personel ayarlanacaktır.*
+ 
+## 4. GEREKSİNİM ANALİZİ
+
+### 4.1 Fonksiyonel Gereksinimler
+
+*   **Veri Toplama:** Sistem, gelen ham fizyolojik veriyi (EKG, Nabız) kayıp olmadan tampon belleğe almalıdır.
+*   **Dinamik Parametre Hesaplama:** Sistem, her hasta için son 300 saniyelik (5 dakika) veri kümesini kapsayan bir **"Kayar Pencere" (Sliding Window)** mekanizması kullanmalıdır. Bu pencere üzerinden anlık Ortalama ($\mu$) ve Standart Sapma ($\sigma$) değerleri her saniye güncellenmelidir.
+*   **İstatistiksel Normalizasyon:** Gelen her $x$ veri noktası için hareketli bir pencere üzerinden anlık $\mu$ ve $\sigma$ değerleri kullanılarak, $Z = (x - \mu) / \sigma$ formülü aracılığıyla $Z$-puanı hesaplanmalıdır.
+    > *Not: Sistemde kullanılan bu model, verinin normal dağılıma sahip olduğu varsayımıyla çalışır. Gürültülü veriler (hareket artefaktları gibi) genellikle outlier kaldığından, Z puanının aşırı yüksek çıkması sayesinde bu veriler sistem tarafından 'geçersiz' sayılarak alarm kirliliğinin önüne geçilmesi hedeflenmektedir.*
+*   **Veri Sınıflandırma ve Karar Mekanizması:** Hesaplanan $Z$-puanı sonucuna göre sistem şu aksiyonları almalıdır:
+    *   **Normal Durum:** Eğer $|Z| \leq 2$ ise, veri normal kabul edilmeli ve sadece izleme ekranı güncellenmelidir.
+    *   **Uyarı Durumu:** Eğer $2 < |Z| \leq 3$ ise ekrandaki hasta kutucuğu sarı renge dönmeli, sesli uyarı verilmemelidir. Personelin hastaya "göz atması" gerektiği bildirilmelidir.
+    *   **Gerçek Alarm:** Eğer $3 < |Z| < 5$ ise ve bu sapma ardışık 3 saniye boyunca devam ediyorsa, sistem "Kritik Durum" alarmı vermelidir.
+    *   **Gürültü/Hata:** Eğer $|Z| \geq 5$ ise (biyolojik limitlerin ötesinde ani bir sıçrama), sistem bunu sensör yerinden oynaması veya hasta hareketi kaynaklı "gürültü" olarak sınıflandırmalı, sesli alarmı tetiklememelidir. Ekranda "Sinyal Kalitesi Düşük" uyarısı gösterilmelidir.
+*   **Hasta Bazlı Kalibrasyon:** Sistem, her hastanın ilk 5 dakikalık verisini kullanarak o hastaya özel başlangıç $\mu$ ve $\sigma$ parametrelerini otomatik oluşturmalıdır.
+*   **Merkezi İzleme Paneli:** İzleme panelinde aynı anda en az 10 hastanın verisi, $Z$-puanı bazlı risk seviyelerine göre (Yeşil, Sarı, Kırmızı) listelenmelidir.
+*   **Olay Günlüğü (Logging):** Her alarm durumu; alarmın nedeni, o andaki $Z$-puanı ve müdahale ile birlikte veri tabanına kalıcı olarak işlenmelidir.
+
+### 4.2 Fonksiyonel Olmayan Gereksinimler (NFR)
+
+*   **Gerçek Zamanlılık - Latency:** Bir aritmi veya kriz anı gerçekleştikten sonra, alarmın ekrana düşme süresi toplamda 500 ms aşmamalıdır.
+*   **Doğruluk - Accuracy:** Gürültü ve gerçek alarmı ayırt etme algoritmasının "Duyarlılık" (Sensitivity) oranı en az %95 olmalıdır.
+*   **Güvenilirlik - Availability:** Sistem, kesintisiz çalışabilmeli; olası bir çökmede (fail-over) en geç 10 saniye içinde kendini yeniden başlatabilmelidir.
+*   **Kullanılabilirlik:** Arayüz tasarımı, tıbbi personelin stres altındayken bile yanlış okuma yapmayacağı şekilde yüksek kontrastlı, büyük fontlu ve sade bir yapıda tasarlanmalıdır.
+
+### 4.3 Donanımsal Gereksinimler
+
+*   **İşlemci Birimi:** Veri işleme hızı için minimum 4 çekirdekli bir işlemci kullanılmalıdır.
+*   **Bellek:** İstatistiksel hesaplamaların ve "sliding window" verilerinin hızlı işlenmesi için en az 16 GB RAM tercih edilmelidir.
+*   **Depolama:** Yüksek hızlı okuma/yazma (IOPS) gereksinimi için Yüksek hızlı SSD birimi seçilmelidir (Veri tabanı logları için).
+*   **Ekran:** İzleme paneli için çözünürlüğü ve boyutu yeterli seviyede monitör kullanılmalıdır.
 
 ## 5. GEREKSİNİMLERİN ÖNCELİKLENDİRİLMESİ
 

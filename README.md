@@ -5,7 +5,7 @@ Bu proje, hastanelerdeki "Alarm Yorgunluğu" (Alarm Fatigue) sorununu çözmek a
 
 ## 👥 Takım Üyeleri ve Roller
 
-| Üye | Öğrenci No | Rol / Liderlik Görevi | GitHub Profili |
+| Üye | Öğrenci No | Rol / Liderlik Görevi | GitHub Profili | selam
 | :--- | :--- | :--- | :--- |
 | **Umut Soysal** | 434367 | **Proje Yöneticisi** / Sunum ve Demo Lideri | [@umutsysl](https://github.com/umutsysl) |
 | **Rıdvan Temel** | 434319 | **Git Repo Lideri** (%24 Puan Sorumlusu) | [@ridvantemel](https://github.com/ridvantemel) |

@@ -111,6 +111,9 @@ Sistem performansını veya kullanıcı deneyimini arttıran ancak projenin ana 
 
 *   **Gelişmiş Kullanılabilirlik:** Stres altında yanlış okumayı önleyecek yüksek kontrastlı ve büyük fontlu özel arayüz tasarımı.
 *   **Ekran Donanımı:** İzleme paneli için yüksek çözünürlüklü ve geniş boyutlu monitör tercihi.
+## 6. KULLANIM SENARYOLARI (USE CASE)
+
+*   Kullanıcının adım adım sistemde nasıl etkileşime girdiği diagramda belirtilmiştir. 
 
 ## 7. KAYNAKÇA
 *   **[1]** ECRI Institute, "Top 10 Health Technology Hazards Reports," 2023-2025.

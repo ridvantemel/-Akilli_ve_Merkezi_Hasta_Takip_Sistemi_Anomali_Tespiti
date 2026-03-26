@@ -115,6 +115,9 @@ Sistem performansını veya kullanıcı deneyimini arttıran ancak projenin ana 
 
 *   Kullanıcının adım adım sistemde nasıl etkileşime girdiği diagramda belirtilmiştir. 
 
+<img width="2267" height="1587" alt="image" src="https://github.com/user-attachments/assets/c9c60e30-ab39-4e0b-a4ce-120e685d1cfb" />
+
+
 ## 7. KAYNAKÇA
 *   **[1]** ECRI Institute, "Top 10 Health Technology Hazards Reports," 2023-2025.
 *   **[2]** AAMI (Association for the Advancement of Medical Instrumentation), "Clinical Alarm Management Dashboard Guidelines," 2016.

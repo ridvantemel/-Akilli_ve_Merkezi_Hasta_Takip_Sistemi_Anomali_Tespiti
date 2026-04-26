@@ -104,6 +104,55 @@ Arayüz, sağlık çalışanlarının bilişsel yükünü azaltacak ve hızlı k
 * **Görselleştirme:** `VitalHistoryChart` modeli kullanılarak ölçüm zamanı ve değer bazlı grafikler sunulur.
 * **Hata ve Durum Bildirimleri:** Z-skoru filtresi nedeniyle veri reddedildiğinde veya sensör bağlantısı koptuğunda, kullanıcıya "Sinyal Kalitesi Düşük" veya "Sensör Bağlantısı Kesildi" gibi yönlendirici mesajlar anlık olarak iletilir.
 
+# 3. NESNE YÖNELİMLİ TASARIM VE SINIFLAR
+
+Bu bölüm, hasta takip sisteminin nesne yönelimli mimarisini, veri yapılarının teknik hiyerarşisini ve sınıfların birbirleriyle olan etkileşimini tanımlar. Sistem, verinin simülasyonundan başlayarak klinik karar destek aşamasına kadar olan süreci kapsülleme (encapsulation) ve tek sorumluluk (single responsibility) ilkelerine bağlı kalarak yönetir.
+
+## 3.1. Çekirdek Sınıf Tanımları ve Veri Yapıları
+
+Sistemin veri toplama, işleme ve analiz süreçleri aşağıdaki temel sınıflar üzerinden yürütülmektedir:
+
+* **Patient:**
+  * **Kimlik Verileri:** `patient_id`, `full_name`, `age`, `room_number`.
+  * **Klinik Durum:** `current_health_status` (normal, artifact, clinical_alarm), `is_monitoring_active`, `last_update_timestamp`.
+  * **Sistem Referansları:** `short_term_window`, `long_term_baseline`.
+  * **Görevi:** Hastaya ait statik kimlik bilgileri ile dinamik sensör verilerini tek bir çatı altında birleştirir. Alt sistemlerin veri erişimini yetkilendirilmiş metotlar üzerinden koordine eder.
+
+* **SensorSimulator:**
+  * **Değişkenler:** `vital_frequency`, `target_vital_sign`, `simulated_noise_level`.
+  * **Görevi:** Sistem testleri için zaman damgalı fizyolojik veriler üretir. Rutin okumaların yanı sıra çevresel gürültüleri (artefakt) ve yavaş seyreden klinik bozulmaları (drift) simüle eder.
+
+* **VitalSign:**
+  * **Değişkenler:** `measured_value`, `vital_type`, `time_stamp`.
+  * **Görevi:** Ölçülen ham sensör verisini, sistem içerisinde kimlik kaybı yaşamadan dolaşabilecek standart bir veri paketine dönüştürür.
+
+* **SlidingWindow:**
+  * **Değişkenler:** `data_buffer`, `max_window_size`, `running_sum`, `running_sum_sq`.
+  * **Görevi:** Kısa vadeli analizler için 5 dakikalık veri geçmişini tutar. Doğrusal tarama yerine, giren ve çıkan veriyi işleyerek sabit zamanlı $O(1)$ karmaşıklıkla hareketli ortalama ($\mu$) ve standart sapma ($\sigma$) hesaplar.
+
+* **HourlyBaseline:**
+  * **Değişkenler:** `static_mean`, `last_update_time`.
+  * **Görevi:** Her saat başı hastanın genel ortalamasını dondurarak sistemin uzun vadeli referans noktasını oluşturur.
+
+* **RiskAnalyzer:**
+  * **Değişkenler:** `z_score_threshold`, `static_deviation_limit`,
+  * **Görevi:** Dinamik Z-Skoru ve statik referans eşiklerini kullanarak gelen verinin doğruluk ve risk analizini gerçekleştirir.
+
+## 3.2. Veri Transfer Modelleri (DTO)
+
+Çekirdek sistemde işlenen analiz sonuçları, sunum katmanına (Dashboard) aktarılırken sistem mimarisine uygun Data Transfer Object modellerine dönüştürülür:
+
+* **PatientDashboardUI:** `patientId`, `fullName`, `currentHealthStatus`, `roomNumber`, `isAlarmActive`.
+* **VitalHistoryChart:** `vitalType`, `measurementTime`, `measuredValue`.
+
+## 3.3. Hibrit Kontrol Mantığı ve Sistem İşleyişi
+
+Sistemin karar destek mekanizması, birbirini doğrulayan iki aşamalı bir mimari üzerine kuruludur:
+
+1. **Isınma (Cold Start) Evresi:** Sistem başlatıldığında `data_buffer` hedef boyuta ulaşana kadar istatistiksel filtreleme askıya alınır ve ortalama değer mevcut veri sayısına bölünerek hesaplanır.
+2. **Gürültü İzolasyonu (Dinamik Koruma):** Gelen `VitalSign` paketinin anlık Z-Skoru, `z_score_threshold` değerini aştığında sistem bunu dışsal bir gürültü (artefakt) olarak yorumlar. Bu veriler `data_buffer` yapısına dahil edilmez, böylece analitik hesaplamaların kirlenmesi önlenir.
+3. **Klinik Sapma Tespiti (Statik Koruma):** Kısa vadeli hareketli ortalamalar, kademeli bozulmaları (drift) kaçırma eğilimindedir. Bunu engellemek için anlık veriler, `HourlyBaseline` içerisindeki `static_mean` ile sürekli karşılaştırılır. Belirlenen `static_deviation_limit` aşıldığında sistem doğrudan "Klinik Alarm" durumunu tetikler.
+
 # 4. TEKNOLOJİ SEÇİMİ VE KODLAMA STANDARTLARI
 
 Bu bölümde projede hangi araçların kullanılacağı, neden bu araçların seçildiği ve kod yazarken dikkat edilecek hususlar açıklanmıştır.

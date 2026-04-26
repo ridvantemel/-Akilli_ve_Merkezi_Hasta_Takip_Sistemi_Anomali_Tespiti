@@ -58,6 +58,10 @@ Verinin hasta başı monitöründen başlayıp doktorun ekranına ulaşana kadar
 5. **Durum Güncelleme:** Analiz sonuçlarına göre hastanın sağlık durumu (Normal, Artefakt veya Klinik Alarm) belirlenir.
 6. **Sunum:** Sonuçlar PatientDashboardUI ve VitalHistoryChart modellerine dönüştürülerek HTTP REST API üzerinden Next.js arayüzüne aktarılır. Sağlık çalışanı, güncel veriyi ve alarmları dashboard üzerinden anlık olarak gözlemler.
 
+<img width="1024" height="768" alt="Akış_Şeması" src="https://github.com/user-attachments/assets/21e6ebf0-ecca-43d5-8b5d-16c038bd934f" />
+<div align="center"> Şekil 1:Akış Şeması </div>                                  
+
+
 # 2. KLİNİK MANTIK, ALGORİTMALAR VE ARAYÜZLER
 
 Bu bölüm, sistemin ham veriyi nasıl anlamlandırdığını, klinik riskleri hangi matematiksel modellerle saptadığını ve alt sistemlerin birbiriyle hangi protokoller üzerinden haberleştiğini tanımlar.

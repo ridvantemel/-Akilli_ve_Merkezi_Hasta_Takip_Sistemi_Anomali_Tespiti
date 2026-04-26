@@ -58,6 +58,52 @@ Verinin hasta başı monitöründen başlayıp doktorun ekranına ulaşana kadar
 5. **Durum Güncelleme:** Analiz sonuçlarına göre hastanın sağlık durumu (Normal, Artefakt veya Klinik Alarm) belirlenir.
 6. **Sunum:** Sonuçlar PatientDashboardUI ve VitalHistoryChart modellerine dönüştürülerek HTTP REST API üzerinden Next.js arayüzüne aktarılır. Sağlık çalışanı, güncel veriyi ve alarmları dashboard üzerinden anlık olarak gözlemler.
 
+# 2. KLİNİK MANTIK, ALGORİTMALAR VE ARAYÜZLER
+
+Bu bölüm, sistemin ham veriyi nasıl anlamlandırdığını, klinik riskleri hangi matematiksel modellerle saptadığını ve alt sistemlerin birbiriyle hangi protokoller üzerinden haberleştiğini tanımlar.
+
+## 2.1. Z-Skoru ve Artefakt Tespiti (Gürültü Filtreleme)
+
+Tıbbi sensörlerden gelen veriler hastanın hareket etmesi veya elektrotların oynaması gibi nedenlerle artefakt adı verilen gürültüler içerebilir. Sistemin hatalı alarm üretmesini önlemek için veriler analiz edilmeden önce dinamik bir istatistiksel süzgeçten geçirilir.
+
+**Matematiksel Model:** Her bir veri noktası `SlidingWindow` sınıfı tarafından sağlanan son 5 dakikalık hareketli ortalama ($\mu$) ve standart sapma ($\sigma$) değerleri kullanılarak standartlaştırılır [6]:
+
+$Z = (x - \mu) / \sigma$
+
+* **Dinamik Koruma Mantığı:** Hesaplanan Z değeri, belirlenen `z_score_threshold` (eşik değer) sınırını aştığında veri noktası dışsal bir gürültü olarak yorumlanır.
+* **Aksiyon:** Artefakt olarak işaretlenen bu veriler `data_buffer` yapısına dahil edilmez ve klinik hesaplamalara katılmaz. Böylece analitik sonuçların kirlenmesi önlenir.
+
+## 2.2. Klinik Algoritmalar ve Hibrit Karar Mantığı
+
+Sistem, sadece ham verilere bakmak yerine, bu verilerin birleşiminden türetilen ve klinik açıdan daha anlamlı olan metrikleri hibrit bir kontrol mekanizmasıyla takip eder.
+
+| Algoritma / Metrik | Formül | Klinik Amacı |
+| :--- | :--- | :--- |
+| **Ortalama Arter Basıncı (MAP)**[4] | $MAP = [SBP + (2 \times DBP)] / 3$ | MAP < 65 mmHg durumu kritik sınır olarak kabul edilir. |
+| **Şok İndeksi (SI)**[5] | $SI = HR / SBP$ | Gizli kanama veya kalp yetmezliğini saptar. SI > 0.9 risklidir. |
+
+**Hibrit Kontrol Mekanizması:**
+
+1. **Dinamik Koruma (Kısa Vadeli):** Z-Skoru ile anlık sinyal sıçramaları engellenir.
+2. **Statik Koruma (Uzun Vadeli):** Kısa vadeli analizlerin kaçırabileceği kademeli bozulmaları (drift) tespit etmek için anlık veriler `HourlyBaseline` içerisindeki `static_mean` ile sürekli karşılaştırılır. Belirlenen sapma sınırı aşıldığında doğrudan "Klinik Alarm" tetiklenir.
+
+## 2.3. Sistem Arayüzleri ve Veri İletişimi
+
+Sistem bileşenleri arasındaki veri trafiği, 4. bölümde seçilen Python-FastAPI ve Next.js mimarisine en uygun ve sürdürülebilir yöntem olan HTTP REST API üzerinden kurgulanmıştır.
+
+### 2.3.1. Modüller Arası Veri Aktarım Arayüzü
+
+* **HTTP REST API (Short Polling):** Next.js arayüzü, FastAPI backend birimine belirli aralıklarla (örn: her 1-2 saniyede bir) istek göndererek güncel `PatientDashboardUI` verilerini çeker.
+* **Veri Transfer Modelleri (DTO):** Sistem içerisinde işlenen analiz sonuçları, sunum katmanına aktarılırken `patientId`, `fullName`, `currentHealthStatus` ve `isAlarmActive` gibi alanları içeren JSON paketlerine dönüştürülür.
+
+### 2.3.2. Kullanıcı Arayüzü (Doctor Dashboard) Tanımları
+
+Arayüz, sağlık çalışanlarının bilişsel yükünü azaltacak ve hızlı karar vermesini sağlayacak şekilde tasarlanmıştır:
+
+* **Kritik İzleme Paneli:** Klinik alarm durumundaki hastalar görsel olarak vurgulanır ve listenin üst sıralarına taşınır.
+* **Görselleştirme:** `VitalHistoryChart` modeli kullanılarak ölçüm zamanı ve değer bazlı grafikler sunulur.
+* **Hata ve Durum Bildirimleri:** Z-skoru filtresi nedeniyle veri reddedildiğinde veya sensör bağlantısı koptuğunda, kullanıcıya "Sinyal Kalitesi Düşük" veya "Sensör Bağlantısı Kesildi" gibi yönlendirici mesajlar anlık olarak iletilir.
+
 # 4. TEKNOLOJİ SEÇİMİ VE KODLAMA STANDARTLARI
 
 Bu bölümde projede hangi araçların kullanılacağı, neden bu araçların seçildiği ve kod yazarken dikkat edilecek hususlar açıklanmıştır.

@@ -1,4 +1,63 @@
 # 🏗️ Mimari Tasarım Dokümanı - Sorumlu: Ceren Yılmaz
+
+## 📋 İÇİNDEKİLER
+
+* **[1. SİSTEMSEL BAKIŞ VE VERİ AKIŞI](#1-si̇stemsel-bakiş-ve-veri̇-akişi)**
+  * [1.1. Sistem Tanımı](#11-sistem-tanımı)
+  * [1.2. Alt Sistemler](#12-alt-sistemler)
+  * [1.3. Veri Akış Şeması](#13-veri-akış-şeması)
+* **[2. KLİNİK MANTIK, ALGORİTMALAR VE ARAYÜZLER](#2-kli̇ni̇k-mantik-algori̇tmalar-ve-arayüzler)**
+  * [2.1. Z-Skoru ve Artefakt Tespiti (Gürültü Filtreleme)](#21-z-skoru-ve-artefakt-tespiti-gürültü-filtreleme)
+  * [2.2. Klinik Algoritmalar ve Hibrit Karar Mantığı](#22-klinik-algoritmalar-ve-hibrit-karar-mantığı)
+  * [2.3. Sistem Arayüzleri ve Veri İletişimi](#23-sistem-arayüzleri-ve-veri-iletişimi)
+    * [2.3.1. Modüller Arası Veri Aktarım Arayüzü](#231-modüller-arası-veri-aktarım-arayüzü)
+    * [2.3.2. Kullanıcı Arayüzü (Doctor Dashboard) Tanımları](#232-kullanıcı-arayüzü-doctor-dashboard-tanımları)
+* **[3. NESNE YÖNELİMLİ TASARIM VE SINIFLAR](#3-nesne-yöneli̇mli̇-tasarim-ve-siniflar)**
+  * [3.1. Çekirdek Sınıf Tanımları ve Veri Yapıları](#31-çekirdek-sınıf-tanımları-ve-veri-yapıları)
+  * [3.2. Veri Transfer Modelleri (DTO)](#32-veri-transfer-modelleri-dto)
+  * [3.3. Hibrit Kontrol Mantığı ve Sistem İşleyişi](#33-hibrit-kontrol-mantığı-ve-sistem-işleyişi)
+* **[4. TEKNOLOJİ SEÇİMİ VE KODLAMA STANDARTLARI](#4-teknoloji̇-seçi̇mi̇-ve-kodlama-standartlari)**
+  * [4.1. Kullanılacak Teknolojiler](#41-kullanılacak-teknolojiler)
+  * [4.2. Kodlama Standartları ve Kurallar](#42-kodlama-standartları-ve-kurallar)
+* **[5. TEST YÖNTEMLERİ VE KALİTE KONTROL](#5-test-yöntemleri̇-ve-kali̇te-kontrol)**
+* **[6. KAYNAKÇA](#6-kaynakça)**
+
+---
+
+# 1. SİSTEMSEL BAKIŞ VE VERİ AKIŞI
+
+Bu bölüm, gerçek zamanlı hasta takip sisteminin en üst seviye mimarisini, sistemin hiyerarşik yapısını ve verinin kaynaktan kullanıcıya ulaşana kadar geçtiği modüler yolları tanımlar.
+
+## 1.1. Sistem Tanımı
+
+Sistemin temel amacı, tıbbi cihazlardan gelen verilerdeki gürültüleri ayırt ederek alarm yorgunluğunu azaltmak ve klinik sağlık çalışanlarına yüksek doğruluklu karar destek mekanizması sunmayı hedeflemektedir.
+
+Sistem hiyerarşisi üç ana katmandan oluşur:
+
+1. **Uç Birim Katmanı:** Verinin üretildiği sensör veya simülasyon ortamı.
+2. **Mantıksal İşlem Katmanı (Backend):** Karar destek algoritmalarının, hibrit kontrol mekanizmalarının ve veri doğrulama süreçlerinin yürütüldüğü FastAPI tabanlı merkez birim.
+3. **Sunum Katmanı (Frontend):** Analiz sonuçlarının sağlık çalışanlarına interaktif dashboard'lar üzerinden sunulduğu kullanıcı arayüzü.
+
+## 1.2. Alt Sistemler
+
+Sistemin kararlı ve ölçeklenebilir çalışması için mimari şu alt modüllere bölünmüştür:
+
+* **Veri Toplama (Ingestion):** Sensörlerden veya SensorSimulator modülünden gelen ham verileri kabul eder. Bu birim, gelen verileri sistem içerisinde standart bir paket yapısı olarak dolaşacak olan VitalSign nesnelerine dönüştürür.
+* **İşleme (Processing):** Bu modül, hibrit bir mantıkla çalışır. RiskAnalyzer sınıfı aracılığıyla verileri hem kısa vadeli istatistiksel filtrelerden (Z-Skoru) hem de uzun vadeli klinik eşiklerden geçirir. Ayrıca MAP ve Şok İndeksi gibi hayati metrikleri hesaplar.
+* **Alarm ve Bildirim (Alerting):** İşleme katmanından gelen analiz sonuçlarını değerlendirerek hastanın sağlık durumunu günceller. Kritik bir sapma tespit edildiğinde, sunum katmanına anlık "Klinik Alarm" iletisi gönderir ve görsel vurgulamalar yapar.
+* **Veri Depolama ve Loglama:** Hasta kayıtları, tıbbi geçmiş ve analiz edilen trend verileri veri tabanında kalıcı hale getirilir.
+
+## 1.3. Veri Akış Şeması
+
+Verinin hasta başı monitöründen başlayıp doktorun ekranına ulaşana kadar izlediği süreç şu adımlardan oluşur:
+
+1. **Ham Veri Üretimi:** Sensör veya simülasyon birimi tarafından zaman damgalı fizyolojik veriler üretilir.
+2. **Paketleme:** Veri, VitalSign modeliyle standartlaştırılır ve Backend birimine iletilir.
+3. **Ön İşleme (Z-Skoru Kontrolü):** Gelen her veri, SlidingWindow içerisindeki 5 dakikalık hareketli ortalamaya göre Z-Skoru testine tabi tutulur. Eğer Z değeri eşik değerini aşarsa, veri "artefakt" olarak işaretlenerek analiz dışı bırakılır.
+4. **Hibrit Analiz:** Filtreden geçen temiz veri, HourlyBaseline içerisindeki uzun vadeli ortalamalarla ve klinik algoritmalarla (MAP, SI) karşılaştırılır.
+5. **Durum Güncelleme:** Analiz sonuçlarına göre hastanın sağlık durumu (Normal, Artefakt veya Klinik Alarm) belirlenir.
+6. **Sunum:** Sonuçlar PatientDashboardUI ve VitalHistoryChart modellerine dönüştürülerek HTTP REST API üzerinden Next.js arayüzüne aktarılır. Sağlık çalışanı, güncel veriyi ve alarmları dashboard üzerinden anlık olarak gözlemler.
+
 # 4. TEKNOLOJİ SEÇİMİ VE KODLAMA STANDARTLARI
 
 Bu bölümde projede hangi araçların kullanılacağı, neden bu araçların seçildiği ve kod yazarken dikkat edilecek hususlar açıklanmıştır.

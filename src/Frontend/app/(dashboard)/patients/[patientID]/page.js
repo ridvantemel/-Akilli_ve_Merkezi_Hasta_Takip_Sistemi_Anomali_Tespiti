@@ -1,4 +1,5 @@
 "use client";
+import PatientChart from "@/app/components/PatientChart";
 import { useParams } from "next/navigation";
 
 export default function PatientDetailPage(){
@@ -6,26 +7,108 @@ export default function PatientDetailPage(){
     const {patientID}=params;
 
     const allPatients = [
-        { id: 1, name: "Ahmet Yılmaz", age: 65, status: "kritik", heartRate: 110,blood:"A Rh+" },
-        { id: 2, name: "Ayşe Demir", age: 72, status: "stabil", heartRate: 75,blood:"AB Rh+" },
-        { id: 3, name: "Mehmet Kaya", age: 58, status: "kritik", heartRate: 125,blood:"B Rh-" },
-        { id: 4, name: "Fatma Çelik", age: 80, status: "stabil", heartRate: 68,blood:"0 Rh+"},
-        { id: 5, name: "Veli Can", age: 45, status: "stabil", heartRate: 72,blood:"0 Rh-" },
-        { id: 6, name: "Zeynep Bak", age: 69, status: "kritik", heartRate: 115,blood:"AB Rh+" },
-        { id: 7, name: "Ali Rıza", age: 84, status: "stabil", heartRate: 62,blood:"A Rh-" },
-        { id: 8, name: "Selin Gök", age: 55, status: "stabil", heartRate: 80,blood:"B Rh+" },
-        { id: 9, name: "Murat Son", age: 62, status: "kritik", heartRate: 130,blood:"A Rh+" },
-        { id: 10, name: "Ece Mert", age: 77, status: "stabil", heartRate: 74,blood:"A Rh-" }
+        { id: "1", name: "Ahmet Yılmaz", age: 65, status: "kritik", heartRate: 110,blood:"A Rh+",
+          chartData: [
+            { time: "09.00", heartRate: 90},
+            { time: "09.03", heartRate: 110},
+            { time: "09.17", heartRate: 95},
+            { time: "09.30", heartRate: 95}
+          ],
+          analysisNote: "Kritik seviyede taşikardi ve düzensiz ritim tespit edildi. Acil müdahale öneriliyor."
+        },
+        { id: "2", name: "Ayşe Demir", age: 72, status: "stabil", heartRate: 75,blood:"AB Rh+",
+          chartData: [
+            { time: "09.00", heartRate: 90 },
+            { time: "09.03", heartRate: 80 },
+            { time: "09.17", heartRate: 75 },
+            { time: "09.30", heartRate: 80 }
+          ],
+          analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
+         },
+        { id: "3", name: "Mehmet Kaya", age: 58, status: "kritik", heartRate: 125,blood:"B Rh-",
+          chartData: [
+            {time: "09.00", heartRate: 90},
+            {time: "09.03", heartRate: 95},
+            {time: "09.17", heartRate: 125},
+            {time: "09.30", heartRate: 85}
+          ],
+          analysisNote: "Kalp atış hızı eşik değerin üzerinde."
+         },
+        { id: "4", name: "Fatma Çelik", age: 80, status: "stabil", heartRate: 68,blood:"0 Rh+",
+          chartData: [
+            {time: "09.00", heartRate: 70},
+            {time: "09.03", heartRate: 70},
+            {time: "09.17", heartRate: 68},
+            {time: "09.30", heartRate: 65}  
+          ],
+          analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
+        },
+        { id: "5", name: "Veli Can", age: 45, status: "stabil", heartRate: 72,blood:"0 Rh-",
+          chartData: [
+            {time: "09.00", heartRate: 70},
+            {time: "09.03", heartRate: 70},
+            {time: "09.17", heartRate: 70},
+            {time: "09.30", heartRate: 72}
+          ],
+          analysisNote: "Kalp atış hızı eşik değerin üzerinde."
+         },
+        { id: "6", name: "Zeynep Bak", age: 69, status: "kritik", heartRate: 115,blood:"AB Rh+",
+          chartData: [
+            {time: "09.00", heartRate: 90},
+            {time: "09.03", heartRate: 80},
+            {time: "09.17", heartRate: 97},
+            {time: "09.30", heartRate: 115}
+          ],
+          analysisNote: "Kalp atış hızı eşik değerin üzerinde."
+         },
+        { id: "7", name: "Ali Rıza", age: 84, status: "stabil", heartRate: 62,blood:"A Rh-",
+          chartData: [
+            { time: "09.00", heartRate: 58 },
+            { time: "09.03", heartRate: 60 },
+            { time: "09.17", heartRate: 62 },
+            { time: "09.30", heartRate: 62 }
+          ],
+          analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
+         },
+        { id: "8", name: "Selin Gök", age: 55, status: "stabil", heartRate: 80,blood:"B Rh+",
+          chartData: [
+            {time: "09.00", heartRate: 79},
+            {time: "09.03", heartRate: 83},
+            {time: "09.17", heartRate: 80},
+            {time: "09.30", heartRate: 78}
+          ],
+          analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
+         },
+        { id: "9", name: "Murat Son", age: 62, status: "kritik", heartRate: 130,blood:"A Rh+",
+          chartData: [
+            {time: "09.00", heartRate: 90},
+            {time: "09.03", heartRate: 110},
+            {time: "09.17", heartRate: 130},
+            {time: "09.30", heartRate: 95}
+          ],
+          analysisNote: "Kalp atış hızı eşik değerin üzerinde.Acil müdahale öneriliyor."
+         },
+        { id: "10", name: "Ece Mert", age: 77, status: "stabil", heartRate: 74,blood:"A Rh-",
+          chartData: [
+            {time: "09.00", heartRate: 70},
+            {time: "09.03", heartRate: 70},
+            {time: "09.17", heartRate: 74},
+            {time: "09.30", heartRate: 73}
+          ],
+          analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
+         }
     ];
 
-    const patientDetail = allPatients.find(p => p.id === patientID) || {
-    name: "Bilinmeyen Hasta",
-    age: "-",
-    status: "bilinmiyor",
-    bpm: 0,
-    blood: "-"
-  };
-
+    const patientDetail = allPatients.find(p => String(p.id) === String(patientID));
+  
+    if (!patientDetail) {
+    return (
+      <div className="p-10 text-center bg-white rounded-3xl border border-dashed border-slate-200">
+        <h2 className="text-xl font-bold text-slate-800 tracking-tight">Hasta Verisi Bulunamadı</h2>
+        <p className="text-slate-500 mt-2">{patientID} no'lu hasta ile eşleşen bir kayıt sistemde kayıtlı değil.</p>
+      </div>
+    );
+  }
   const isKritik = patientDetail.status === "kritik";
 
   return (
@@ -46,38 +129,43 @@ export default function PatientDetailPage(){
               </span>
             </div>
             <p className="text-slate-400 font-medium mt-1">
-              ID: #{patientID} • {patientDetail.age} Yaş • Kan: {patientDetail.blood}
+              Hasta No: #{patientID} • {patientDetail.age} Yaş • Kan: {patientDetail.blood}
             </p>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Nabız Kartı */}
-        <div className="bg-white p-8 rounded-4xl border border-slate-100">
-          <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Anlık Nabız</p>
-          <div className="flex items-baseline gap-2">
-            <span className={`text-6xl font-black ${isKritik ? "text-red-600" : "text-slate-900"}`}>
-              {patientDetail.bpm}
-            </span>
+        {/* SOL: Nabız ve Grafik Alanı */}
+        <div className="bg-white p-8 rounded-4xl border border-slate-100 min-h-112.5 flex flex-col">
+          <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-2 uppercase">Anlık Nabız</p>
+          <div className="flex items-baseline gap-2 mb-8">
+            <span className={`text-6xl font-black ${isKritik ? "text-red-600" : "text-slate-900"}`}>{patientDetail.heartRate}</span>
             <span className="text-slate-400 font-bold text-xl">BPM</span>
+          </div>
+
+          {/* Grafik Alanı - Eğer veri varsa göster, yoksa hata verme */}
+          <div className="w-full h-75">
+          {patientDetail?.chartData && (
+              <PatientChart data={patientDetail.chartData} isKritik={isKritik} />
+          )}
           </div>
         </div>
         
-        {/* İŞTE O DÜZELTTİĞİMİZ SİSTEM NOTU KISMI BURASI */}
-        <div className={`p-8 rounded-4xl text-white flex flex-col justify-center transition-colors duration-500 ${
-          isKritik ? "bg-red-900 shadow-lg shadow-red-100" : "bg-slate-900"
+        
+        {/* ALGORİTMİK DENETİM PANELİ */}
+        <div className={`p-8 rounded-4xl text-white flex flex-col justify-center transition-all duration-500 ${
+          isKritik ? "bg-red-900 shadow-lg shadow-red-100" : "bg-slate-900 shadow-slate-100"
         }`}>
-          <div className="flex items-center gap-2 mb-3">
-            <div className={`w-2 h-2 rounded-full ${isKritik ? "bg-white animate-ping" : "bg-emerald-400"}`}></div>
-            <h4 className="font-bold text-lg tracking-tight">Anomali Tespit Analizi</h4>
+          <div className="flex items-center gap-3 mb-4">
+            {/* Yanıp sönen ışık yerine 'Check' ikonu veya sabit bir durum ışığı */}
+            <div className={`w-3 h-3 rounded-full ${isKritik ? "bg-white animate-pulse" : "bg-emerald-400"}`}></div>
+            <h4 className="font-bold text-xs tracking-tight uppercase">Algoritmik Karar Denetimi</h4>
           </div>
 
-          <p className="text-slate-300 text-sm leading-relaxed italic">
-            {isKritik 
-              ? `KRİTİK UYARI: ID ${patientID} nolu hastada normal dışı nabız ritmi tespit edildi. Algoritma yüksek risk seviyesinde müdahale öneriyor.`
-              : `DURUM NORMAL: ID ${patientID} nolu hastanın verileri bazal değerlerle uyumlu. Herhangi bir anomali saptanmadı.`
-            }
+          <p className="text-slate-300 text-sm leading-relaxed font-mono">
+            {/* Backend'den gelen formül sonucunu buraya basıyoruz */}
+            {patientDetail.analysisNote || "Veri havuzu kontrol ediliyor..."}
           </p>
           
           {isKritik && (

@@ -43,14 +43,14 @@ export default function PatientDetailPage(){
           ],
           analysisNote: "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
         },
-        { id: "5", name: "Veli Can", age: 45, status: "stabil", heartRate: 72,blood:"0 Rh-",
+        { id: "5", name: "Veli Can", age: 45, status: "teknik arıza", heartRate: 72,blood:"0 Rh-",
           chartData: [
             {time: "09.00", heartRate: 70},
             {time: "09.03", heartRate: 70},
             {time: "09.17", heartRate: 70},
             {time: "09.30", heartRate: 72}
           ],
-          analysisNote: "Kalp atış hızı eşik değerin üzerinde."
+          analysisNote: "Veri akışı kesildi."
          },
         { id: "6", name: "Zeynep Bak", age: 69, status: "kritik", heartRate: 115,blood:"AB Rh+",
           chartData: [
@@ -110,6 +110,7 @@ export default function PatientDetailPage(){
     );
   }
   const isKritik = patientDetail.status === "kritik";
+  const isTeknik = patientDetail.status === "teknik arıza";
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -155,22 +156,33 @@ export default function PatientDetailPage(){
         
         {/* ALGORİTMİK DENETİM PANELİ */}
         <div className={`p-8 rounded-4xl text-white flex flex-col justify-center transition-all duration-500 ${
-          isKritik ? "bg-red-900 shadow-lg shadow-red-100" : "bg-slate-900 shadow-slate-100"
+          isKritik ? "bg-red-900 shadow-lg shadow-red-100" :
+          isTeknik ?  "bg-amber-600 shadow-amber-100" : "bg-slate-900"
         }`}>
           <div className="flex items-center gap-3 mb-4">
             {/* Yanıp sönen ışık yerine 'Check' ikonu veya sabit bir durum ışığı */}
-            <div className={`w-3 h-3 rounded-full ${isKritik ? "bg-white animate-pulse" : "bg-emerald-400"}`}></div>
-            <h4 className="font-bold text-xs tracking-tight uppercase">Algoritmik Karar Denetimi</h4>
+            <div className={`w-3 h-3 rounded-full ${
+              isKritik ? "bg-white animate-pulse" :
+              isTeknik ? " bg-amber-300 " : "bg-emerald-400"
+              }`}></div>
+            <h4 className="font-bold text-xs tracking-tight uppercase">
+              {isTeknik ? "Sistem Bağlantı Hatası" : "Algoritmik Karar Denetimi"}
+            </h4>
           </div>
 
           <p className="text-slate-300 text-sm leading-relaxed font-mono">
             {/* Backend'den gelen formül sonucunu buraya basıyoruz */}
-            {patientDetail.analysisNote || "Veri havuzu kontrol ediliyor..."}
+            {isTeknik ? "UYARI: Sensör verisi alınamıyor. Lütfen hastadaki donanım bağlantılarını veya güç kaynağını kontrol edin." : patientDetail.analysisNote}
           </p>
           
           {isKritik && (
             <div className="mt-4 py-2 px-4 bg-red-800/50 rounded-xl border border-red-700/50 text-[11px] font-bold text-red-100 uppercase tracking-widest text-center">
               Acil Müdahale Ekibine Bildirildi
+            </div>
+          )}
+          {isTeknik && (
+            <div className="mt-6 py-2 px-4 bg-amber-500/20 rounded-xl border border-amber-400/30 text-[10px] font-bold text-amber-100 uppercase tracking-widest text-center">
+              Donanım Birimine Bildirildi
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import UserProfile from "../components/layout/UserProfile";
 import EmergencySideBar from "../components/layout/EmergencySideBar";
+import { allPatients } from "../constants/data";
 
 export default function DashboardLayout({ children }) {
   return (
@@ -25,7 +26,7 @@ export default function DashboardLayout({ children }) {
 
       {/* Sağ Panel */}
       <aside className="w-[320px] hidden xl:block border-l border-slate-100 bg-white">
-        <EmergencySideBar />
+        <EmergencySideBar allPatients={allPatients} />
       </aside>
     </div>
   );

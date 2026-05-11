@@ -7,7 +7,7 @@ export default function UserProfile() {
   // Bu veriler ilerde Backend'den (Python Class) gelecek
   const userData = {
     name: "Dr. Züleyha Gültekin",
-    role: "Dahiliye", // Veya "Hemşire"
+    role: "Kardiyoloji", // Veya "Hemşire"
     hospital: "KTÜ Farabi Hastanesi"
   };
 

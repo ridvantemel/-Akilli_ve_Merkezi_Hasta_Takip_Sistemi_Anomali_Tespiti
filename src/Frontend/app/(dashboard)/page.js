@@ -26,7 +26,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* İstatistik Özetleri (Opsiyonel ama profesyonel gösterir) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
           <p className="text-slate-900 text-xs font-bold uppercase tracking-wider">Toplam Hasta</p>
           <p className="text-3xl font-black text-slate-900 mt-2">{patients.length}</p>

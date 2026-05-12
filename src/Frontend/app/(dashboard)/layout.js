@@ -25,7 +25,7 @@ export default function DashboardLayout({ children }) {
       </main>
 
       {/* Sağ Panel */}
-      <aside className="w-[320px] hidden xl:block border-l border-slate-100 bg-white">
+      <aside className="w-80 h-screen sticky top-0 border-l border-slate-100 bg-white overflow-y-auto">
         <EmergencySideBar allPatients={allPatients} />
       </aside>
     </div>

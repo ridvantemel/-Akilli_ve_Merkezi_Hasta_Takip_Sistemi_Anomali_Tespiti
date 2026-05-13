@@ -1,48 +1,49 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-import schemas
-from analyzer import RiskAnalyzer
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+import asyncio
+from baglanti import manager
 
-app = FastAPI(
-    title="HealthGuard API",
-    description="Yoğun bakım monitörleri için Z-Skoru ve Hysteresis tabanlı akıllı alarm filtreleme motoru.",
-    version="1.0.0"
+# Kendi yazdığımız modüller
+from baglanti import manager
+from simulation import main_simulation # Eğer dosyanın adını simulasyon_motoru yaptıysan buradan değiştir
+
+app = FastAPI()
+
+# Next.js'in (Port 3000) Python'a (Port 8000) erişebilmesi için Güvenlik Duvarı İzni (CORS)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Geliştirme aşamasında her yere açık
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# Analiz motorunun tekil (singleton) örneği oluşturuluyor
-analyzer = RiskAnalyzer()
+# Rıdvan'ın bağlanacağı canlı veri borusu
+@app.websocket("/ws/monitor")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            # Bağlantıyı açık tutmak için bekler
+            data = await websocket.receive_text() 
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
 
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception):
-    """Sistemdeki beklenmeyen hataları JSON formatında güvenli şekilde döner."""
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Sunucu veya Veritabanı Hatası", "error_msg": str(exc)}
-    )
-
-@app.post("/api/analyze", response_model=schemas.PatientDashboardUI, tags=["Core Analysis"])
-async def analyze_patient_vitals(vitals: schemas.VitalSignBase):
-    """
-    Hastanın anlık sensör verilerini alır, gürültü/artefakt analizinden geçirir,
-    kompozit endeksleri (MAP, Şok İndeksi) hesaplar ve karar destek sonucunu döner.
-    """
-    analysis_result = analyzer.analyze_vitals(vitals)
-
-    response_data = schemas.PatientDashboardUI(
-        patient_id=vitals.patient_id,
-        full_name=vitals.isim,
-        yas=vitals.yas,
-        kan_grubu=vitals.kan_grubu,
-        current_health_status=analysis_result["status"],
-        is_alarm_active=analysis_result["alarm"],
-        calculated_map=analysis_result["map"],
-        shock_index=analysis_result["si"],
-        elapsed_time=vitals.elapsed_time
-    )
-    
-    return response_data
-
-@app.get("/", tags=["Health Check"])
-def read_root():
-    """API ayakta mı diye kontrol etmek için temel uç nokta."""
-    return {"message": "HealthGuard Akıllı Alarm Analiz Motoru Çalışıyor"}
+# Sunucu başlarken simülasyonu otomatik tetikle
+@app.on_event("startup")
+async def startup_event():
+    # 10 hastanın verisini buraya ekliyoruz!
+    hedef_dosyalar = [
+        "apne_hasta.csv",
+        "asistol_hasta.csv",
+        "hareket_artefakt_hasta.csv",
+        "hemorajik_sok_hasta.csv",
+        "hemorajik_sok_düzelen_hasta.csv",
+        "hipoksi_hasta.csv",
+        "saglikli_hasta.csv",
+        "sensor_kopması_hasta.csv",
+        "septik_sok_hasta.csv",
+        "tasikardi_hasta.csv"
+    ]
+    # Simülasyon motorunu arka planda çalıştır
+    asyncio.create_task(main_simulation(hedef_dosyalar))

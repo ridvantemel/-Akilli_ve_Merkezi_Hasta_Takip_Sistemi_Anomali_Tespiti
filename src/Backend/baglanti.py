@@ -1,25 +1,23 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-import asyncio
+from fastapi import WebSocket
+from typing import List
 
-app = FastAPI(title="HealthGuard WebSocket Service")
+class ConnectionManager:
+    def __init__(self):
+        # Bağlı olan frontend istemcilerini tutar
+        self.active_connections: List[WebSocket] = []
 
-@app.websocket("/ws/patients")
-async def patient_data_stream(websocket: WebSocket):
-    """
-    Kullanıcı arayüzüne (Frontend) gerçek zamanlı veri akışı sağlayan WebSocket uç noktası.
-    Donanım entegrasyonu sağlandığında, sensör verileri bu kanal üzerinden arayüze basılır.
-    """
-    await websocket.accept()
-    print("Frontend bağlandı! Canlı veri akışı başlıyor...")
-    
-    try:
-        while True:
-            # Not: Bu bölüm gerçek entegrasyonda veritabanı veya sensörden okunacaktır.
-            # Şu an için istemci bağlantısını açık tutmak adına ping/pong mantığıyla çalışır.
-            data = await websocket.receive_text()
-            await websocket.send_text(f"Veri alındı ve işleniyor: {data}")
-            
-    except WebSocketDisconnect:
-        print("Frontend bağlantısı koptu.")
-    except Exception as e:
-        print(f"WebSocket Hatası: {e}")
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        # Paketi, bağlı olan tüm frontend ekranlarına anında yollar
+        for connection in self.active_connections:
+            await connection.send_json(message)
+
+# Başka dosyalardan erişebilmek için tek bir örnek (instance) oluşturuyoruz
+manager = ConnectionManager()

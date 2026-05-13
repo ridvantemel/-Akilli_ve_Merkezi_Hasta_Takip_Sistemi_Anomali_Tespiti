@@ -1,49 +1,57 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
-from baglanti import manager
 
 # Kendi yazdığımız modüller
 from baglanti import manager
-from simulation import main_simulation # Eğer dosyanın adını simulasyon_motoru yaptıysan buradan değiştir
+from simulation import main_simulation 
 
 app = FastAPI()
 
-# Next.js'in (Port 3000) Python'a (Port 8000) erişebilmesi için Güvenlik Duvarı İzni (CORS)
+# Güvenlik Duvarı İzni (CORS)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Geliştirme aşamasında her yere açık
+    allow_origins=["*"],  
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Test Kapısı (Tarayıcıdan girip test etmek için)
+@app.get("/")
+async def root():
+    return {"mesaj": "HealthGuard API Sapasağlam Çalışıyor!"}
+
 # Rıdvan'ın bağlanacağı canlı veri borusu
 @app.websocket("/ws/monitor")
 async def websocket_endpoint(websocket: WebSocket):
+    print("🟡 BİRİ BAĞLANMAYA ÇALIŞIYOR (KAPI ÇALINDI)...")
+    
+   
     await manager.connect(websocket)
+    print("🟢 KAPILARI AÇTIK, NEXT.JS BAĞLANTISI BAŞARILI!")
+    
     try:
         while True:
-            # Bağlantıyı açık tutmak için bekler
             data = await websocket.receive_text() 
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+        print("🔴 NEXT.JS BAĞLANTISI KOPTU.")
 
 # Sunucu başlarken simülasyonu otomatik tetikle
 @app.on_event("startup")
 async def startup_event():
-    # 10 hastanın verisini buraya ekliyoruz!
+    # Dosya yollarının doğru olduğundan emin ol (Eğer dosyalar bulunamazsa terminalde hata yazar ama sunucu çökmez)
     hedef_dosyalar = [
-        "apne_hasta.csv",
-        "asistol_hasta.csv",
-        "hareket_artefakt_hasta.csv",
-        "hemorajik_sok_hasta.csv",
-        "hemorajik_sok_düzelen_hasta.csv",
-        "hipoksi_hasta.csv",
-        "saglikli_hasta.csv",
-        "sensor_kopması_hasta.csv",
-        "septik_sok_hasta.csv",
-        "tasikardi_hasta.csv"
+        "../Database/apne_hasta.csv",
+        "../Database/asistol_hasta.csv",
+        "../Database/hareket_artefakt_hasta.csv",
+        "../Database/hemorajik_sok_hasta.csv",
+        "../Database/hemorajik_sok_düzelen_hasta.csv",
+        "../Database/hipoksi_hasta.csv",
+        "../Database/saglikli_hasta.csv",
+        "../Database/sensor_kopması_hasta.csv",
+        "../Database/septik_sok_hasta.csv",
+        "../Database/tasikardi_hasta.csv"
     ]
-    # Simülasyon motorunu arka planda çalıştır
     asyncio.create_task(main_simulation(hedef_dosyalar))

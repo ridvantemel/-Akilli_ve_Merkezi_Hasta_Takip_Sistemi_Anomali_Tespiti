@@ -48,6 +48,7 @@ export default function PatientChart({ data, isKritik }) {
       threshold: 90
     }
   ];
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
       {metrics.map((metric) => (
@@ -61,8 +62,9 @@ export default function PatientChart({ data, isKritik }) {
             </h3>
           </div>
 
-          <div className="w-full h-64 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
+          {/* ÖNEMLİ DÜZELTME: Flex kaldırıldı, div'e ve ResponsiveContainer'a sabit height verildi */}
+          <div className="w-full" style={{ height: "250px" }}>
+            <ResponsiveContainer width="100%" height={250}>
               <LineChart data={data} margin={{ top: 5, right: 30, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis 
@@ -82,7 +84,6 @@ export default function PatientChart({ data, isKritik }) {
                   contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                 />
                 
-                {/* Her metriğe özel eşik değer çizgisi */}
                 <ReferenceLine 
                   y={metric.threshold} 
                   label={{ value: 'Eşik', position: 'right', fill: metric.color, fontSize: 8, fontWeight: 'bold' }} 
@@ -98,7 +99,7 @@ export default function PatientChart({ data, isKritik }) {
                   strokeWidth={3} 
                   dot={{ r: 3, fill: metric.color }}
                   activeDot={{ r: 6, strokeWidth: 0 }}
-                  animationDuration={1500}
+                  isAnimationActive={false} 
                 />
               </LineChart>
             </ResponsiveContainer>

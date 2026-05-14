@@ -1,8 +1,49 @@
 "use client";
+import { useState, useEffect } from "react";
 
 export default function EmergencySideBar({ allPatients = [] }) {
+  const [patients, setPatients] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    const socket = new WebSocket("ws://127.0.0.1:8000/ws/monitor");
+
+    socket.onopen = () => console.log("🔴 Sidebar Acil Durum Hattı Bağlandı!");
+
+    socket.onmessage = (event) => {
+      if (!isMounted) return;
+      const incomingData = JSON.parse(event.data);
+
+      setPatients((prevPatients) => {
+        // Gelen id'ye sahip hastayı bul ve sadece onu güncelle
+        const index = prevPatients.findIndex(p => String(p.id) === String(incomingData.id));
+        if (index !== -1) {
+          const updatedPatients = [...prevPatients];
+          updatedPatients[index] = incomingData;
+          return updatedPatients;
+        }
+        // Eğer yeni bir hastaysa listeye ekle
+        return [...prevPatients, incomingData];
+      });
+    };
+
+    socket.onerror = (error) => {
+      if (isMounted && socket.readyState !== WebSocket.CLOSING && socket.readyState !== WebSocket.CLOSED) {
+        console.error("🔴 Sidebar WebSocket Hatası:", error);
+      }
+    };
+
+    // Temizlik: Dashboard'daki mantığın aynısı
+    return () => {
+      isMounted = false;
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        socket.close();
+      }
+    };
+  }, []);
+  
   // Sadece kritik olanları ayırıyoruz
-  const criticalPatients = allPatients.filter(p => p.status === "kritik") || [];
+  const criticalPatients = patients.filter(p => p.status === "kritik") || [];
   const hasEmergency = criticalPatients.length > 0;
 
   return (
@@ -15,7 +56,7 @@ export default function EmergencySideBar({ allPatients = [] }) {
           hasEmergency ? "bg-white animate-ping" : "bg-emerald-500"
         }`}></div>
         <h2 className="text-white font-black tracking-widest uppercase text-[10px]">
-          {hasEmergency ? "Aktif Anomaliler" : "Sistem Güvende"}
+          {hasEmergency ? `${criticalPatients.length} Aktif Anomaliler` : "Sistem Güvende"}
         </h2>
       </div>
 

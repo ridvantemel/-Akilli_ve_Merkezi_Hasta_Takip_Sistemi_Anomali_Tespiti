@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function UserProfile() {
   const [isOpen, setIsOpen] = useState(false);
@@ -8,7 +10,15 @@ export default function UserProfile() {
   const userData = {
     name: "Dr. Züleyha Gültekin",
     role: "Kardiyoloji", // Veya "Hemşire"
-    hospital: "KTÜ Farabi Hastanesi"
+    hospital: "NO TIME TO DIE"
+  };
+
+  const router=useRouter();
+
+  const handleLogout = () => {
+    console.log("Oturum kapatılıyor...");
+    // Kullanıcıyı Login sayfasına yönlendir
+    router.push("/login");
   };
 
   return (
@@ -35,17 +45,26 @@ export default function UserProfile() {
             <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Menü</p>
           </div>
           
-          <button className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
-            Profil Ayarları
-          </button>
-          <button className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
-            Sistem Tercihleri
-          </button>
+          <div className="space-y-1 px-2">
+        <Link 
+          href="/profile-settings" 
+          className="flex items-center px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 rounded-2xl transition-colors"
+        >
+          Profil Ayarları
+        </Link>
+        
+        <Link 
+          href="/system-preferences" 
+          className="flex items-center px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 rounded-2xl transition-colors"
+        >
+          Sistem Tercihleri
+        </Link>
+      </div>  
           
           <div className="h-px bg-slate-100 my-1"></div>
           
           <button 
-            onClick={() => console.log("Çıkış yapılıyor...")}
+            onClick={handleLogout}
             className="w-full text-left px-4 py-2 text-sm text-red-600 font-bold hover:bg-red-50 transition-colors"
           >
             Güvenli Çıkış

@@ -47,7 +47,7 @@ async def startup_event():
         "../Database/asistol_hasta.csv",
         "../Database/hareket_artefakt_hasta.csv",
         "../Database/hemorajik_sok_hasta.csv",
-        "../Database/hemorajik_sok_düzelen_hasta.csv",
+        "../Database/hemorajik_sok_duzelen_hasta.csv",
         "../Database/hipoksi_hasta.csv",
         "../Database/saglikli_hasta.csv",
         "../Database/sensor_kopması_hasta.csv",

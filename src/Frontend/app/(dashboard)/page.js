@@ -20,7 +20,7 @@ export default function DashboardPage() {
       
       setPatients((prevPatients) => {
         // Gelen id'ye sahip hastayı bul ve sadece onu güncelle
-        const index = prevPatients.findIndex(p => p.id === incomingData.id);
+        const index = prevPatients.findIndex(p => String(p.id) === String(incomingData.id));
         if (index !== -1) {
           const updatedPatients = [...prevPatients];
           updatedPatients[index] = incomingData;

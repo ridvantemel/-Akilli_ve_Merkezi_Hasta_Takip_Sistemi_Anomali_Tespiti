@@ -1,1 +1,25 @@
 # 📋 Sonuç Raporu - Sorumlu: Züleyha Gültekin
+## 12. SONUÇ VE DEĞERLENDİRME
+
+Gereksinim analizi raporunda tanımlanan hedefler doğrultusunda yürütülen bu çalışma, istatistiksel anomali tespiti yöntemi kullanılarak sonuçlandırılmıştır. Proje süreci boyunca elde edilen veriler ve tasarımın pratikteki uygulanabilirliği, aşağıda sunulan sonuçlar ve değerlendirmeler ışığında analiz edilmiştir.
+
+### 12.1 Elde Edilen Bulgular
+
+Proje kapsamında geliştirdiğimiz sistemin performansını ve belirlediğimiz gereksinimleri ne ölçüde karşıladığını ölçmek için simülatör üzerinden çeşitli senaryolarla testler gerçekleştirdik. Yapılan testler sonucunda elde ettiğimiz başlıca bulgular şunlardır:
+
+* **Eşzamanlı Veri İşleme ve Düşük Gecikme:** Python ve FastAPI ile kurduğumuz asenkron backend mimarisi, testlerimizde 10'dan fazla hastanın simüle edilmiş anlık sensör verisini (EKG, SpO2, Tansiyon) donanım darboğazı yaratmadan işleyebildi. WebSockets üzerinden ön yüze (Next.js) yapılan aktarımlarda gecikmeler hedeflenen milisaniye seviyelerinde kaldı ve sayfa yenilenmesine gerek kalmadan gerçek zamanlı (real-time) izleme sağlandı.
+* **Gürültü Filtreleme ve Yanlış Alarmların Önlenmesi:** Geleneksel sabit eşikli sistemler yerine kurguladığımız 5 dakikalık kayan pencere (sliding window) ve Z-Skoru algoritmasının, hastanın "kendi normalini" belirlemede oldukça tutarlı sonuçlar verdiği gözlemlendi. Özellikle sadece nabzın aniden yükselip SpO2'nin stabil kaldığı test senaryolarında, sistem (Sensor Fusion mantığıyla) bunu bir kriz olarak değil "hareket artefaktı" olarak etiketledi ve gereksiz alarm oluşumunu engelledi.
+* **Sensör Kopması ile Kritik Durum Ayrımı:** Sahada en çok sahte alarm üreten durumlardan birini test etmek amacıyla simülatör üzerinden hastanın kalp atışını 5'in altına düşürdük. Sistem doğrudan kalp durması (asistol) alarmı vermek yerine, çapraz doğrulama yaparak Ortalama Arter Basıncı (MAP ≥ 65) ve SpO2 (≥ 90) değerlerini kontrol etti. Diğer değerler normal olduğu için durumu doğru bir şekilde "Sensör Bağlantısı Kesildi" şeklinde sınıflandırarak personeli teknik arızaya yönlendirdi.
+* **Zaman Sayacı (Hysteresis) Performansı:** Verilerde meydana gelen 1-2 saniyelik anlık bozulmaların sistemi tetiklemesini engellemek için eklediğimiz esneme payı (persistence limit) fonksiyonu başarıyla çalıştı. Sistemin anlık sıçramalarda alarm vermek yerine verinin tehlikeli bölgede belirli bir süre kalmasını beklemesi, baştaki temel problemimiz olan "alarm yorgunluğunu" azaltma hedefine doğrudan katkı sağladı.
+* **Akıllı Triyaj ve Arayüz İşlevselliği:** Ön yüz testlerinde hastaların klinik durumlarına göre (Kritik/Kırmızı, Teknik Arıza/Sarı, Stabil/Yeşil) otomatik olarak sıralandığı doğrulandı. Kritik duruma (3 < |Z| ≤ 5) geçen hastanın arayüzde anında listenin en üstüne taşınması hedeflenen operasyonel hızı ve kullanılabilirliği karşıladı.
+
+---
+
+`![Arayüzden bir görüntü](./arayuz-genel.png)`  
+*Şekil 2: Arayüzden bir görüntü*
+
+`![Hasta detay sayfasından kritik hasta görünümü](./kritik-hasta.png)`  
+*Şekil 3: Hasta detay sayfasından kritik hasta görünümü*
+
+`![Hasta detay sayfasından stabil hasta görünümü](./stabil-hasta.png)`  
+*Şekil 4: Hasta detay sayfasından stabil hasta görünümü*

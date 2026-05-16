@@ -5,16 +5,26 @@ import schemas
 from baglanti import manager
 
 # --- 1. FRONTEND KÖPRÜSÜ VE DURUM EŞLEŞTİRİCİ ---
+# --- 1. FRONTEND KÖPRÜSÜ VE DURUM EŞLEŞTİRİCİ ---
 def format_for_frontend(vital_data, result, chart_history, gercek_zaman):
     orijinal_durum = str(result['status']).lower()
     
-    # Rengi belirlemek için durumu eşleştiriyoruz
-    if "kritik" in orijinal_durum or "alarm" in orijinal_durum or "şok" in orijinal_durum or "düşük" in orijinal_durum or "anormal" in orijinal_durum:
-        f_status = "kritik"
-    elif "artefakt" in orijinal_durum or "cihaz" in orijinal_durum or "gürültü" in orijinal_durum or "hata" in orijinal_durum:
+    # 1. ÖNCE SARI UYARILARI (TEKNİK ARIZA) YAKALA
+    # analyzer.py'den gelen "Artifact" ve "Teknik Hata" kelimeleri tam eşleşmeli.
+    # Bu sayede "Sinyal Kalitesi Düşük" uyarısı yanlışlıkla kırmızıya dönmez.
+    if "artifact" in orijinal_durum or "teknik hata" in orijinal_durum:
         f_status = "teknik arıza"
+        
+    # 2. SONRA KIRMIZI ALARMLARI (KRİTİK) YAKALA
+    # Hastalıktan kaynaklanan gerçek alarmlar
+    elif "kritik" in orijinal_durum or "şok" in orijinal_durum or "düşük" in orijinal_durum or "anormal" in orijinal_durum:
+        f_status = "kritik"
+        
+    # 3. HER ŞEY NORMALSE (STABİL)
     else:
         f_status = "stabil"
+        
+    # Ekrana basılacak tam metin analyzer.py'den olduğu gibi alınır
     not_metni = result['status']
     
     return {
@@ -28,7 +38,6 @@ def format_for_frontend(vital_data, result, chart_history, gercek_zaman):
         "analysisNote": not_metni,
         "orijinal_backend_mesaji": result['status'] 
     }
-
 # --- 2. BİREBİR GERÇEK ZAMANLI İŞLEME ---
 async def process_patient(patient_id, df_patient):
     analyzer = RiskAnalyzer()

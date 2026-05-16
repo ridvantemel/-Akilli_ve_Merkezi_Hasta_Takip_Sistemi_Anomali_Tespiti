@@ -29,7 +29,7 @@ export default function EmergencyAlert({ criticalPatients = [] }) {
   const latestPatient = activeAlerts[activeAlerts.length - 1];
 
   return (
-    <div className="w-full max-w-5xl bg-red-600 text-white p-5 rounded-3xl shadow-xl flex items-center justify-between gap-4 animate-in slide-in-from-top duration-300 z-40 relative border-2 border-red-500">
+    <div className="w-full max-w-3xl bg-red-600 text-white p-5 rounded-3xl shadow-xl flex items-center justify-between gap-4 animate-in slide-in-from-top duration-300 z-40 relative border-2 border-red-500">
       <div className="flex items-center gap-4">
         <div className="bg-slate-950 text-red-500 p-4 rounded-2xl animate-bounce shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 
 export default function EmergencySideBar() {
   const [patients, setPatients] = useState([]);
@@ -102,7 +103,12 @@ export default function EmergencySideBar() {
               >
                 <div>
                   <div className="flex justify-between items-start mb-2">
-                    <span className="text-white font-bold text-sm">{patient.name}</span>
+                    <Link 
+                      href={`/patients/${patient.id}`}
+                      className="text-white font-bold text-sm hover:underline hover:text-red-400 transition-colors cursor-pointer block dynamic-link"
+                    >
+                      {patient.name}
+                    </Link>
                     <span className="text-red-400 text-[10px] font-black italic">#{patient.id}</span>
                   </div>
                   <div className="flex items-center gap-2">

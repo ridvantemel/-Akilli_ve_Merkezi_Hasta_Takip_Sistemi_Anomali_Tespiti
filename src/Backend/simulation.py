@@ -1,6 +1,5 @@
 import asyncio
 import pandas as pd
-import json
 from analyzer import RiskAnalyzer
 import schemas
 from baglanti import manager
@@ -9,20 +8,15 @@ from baglanti import manager
 def format_for_frontend(vital_data, result, chart_history, gercek_zaman):
     orijinal_durum = str(result['status']).lower()
     
-    if "kritik" in orijinal_durum or "alarm" in orijinal_durum or "şok" in orijinal_durum:
+    # Rengi belirlemek için durumu eşleştiriyoruz
+    if "kritik" in orijinal_durum or "alarm" in orijinal_durum or "şok" in orijinal_durum or "düşük" in orijinal_durum or "anormal" in orijinal_durum:
         f_status = "kritik"
     elif "artefakt" in orijinal_durum or "cihaz" in orijinal_durum or "gürültü" in orijinal_durum or "hata" in orijinal_durum:
         f_status = "teknik arıza"
     else:
         f_status = "stabil"
-
-    not_metni = "Tüm vital bulgular normal seyrinde. Herhangi bir anomali saptanmadı."
-    if f_status == "kritik":
-        z_skor_hr = result.get('z_scores', {}).get('hr', 0)
-        not_metni = f"DİKKAT: Anomali tespit edildi! Z-Skoru: {z_skor_hr:.2f}. Acil müdahale öneriliyor."
-    elif f_status == "teknik arıza":
-        not_metni = f"UYARI: Sensör verisi güvenilmez. Cihaz veya bağlantı hatası tespit edildi."
-
+    not_metni = result['status']
+    
     return {
         "id": str(vital_data.patient_id),
         "name": vital_data.isim,

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import PatientCard from "../components/PatientCard.js";
 import PatientGrid from "../components/PatientGrid.js";
+import EmergencyAlert from "../components/ui/EmergencyAlert.js";
 
 export default function DashboardPage() {
   // 1. Statik veriyi başlangıç (loading) değeri olarak atıyoruz
@@ -20,7 +21,7 @@ export default function DashboardPage() {
       
       setPatients((prevPatients) => {
         // Gelen id'ye sahip hastayı bul ve sadece onu güncelle
-        const index = prevPatients.findIndex(p => p.id === incomingData.id);
+        const index = prevPatients.findIndex(p => String(p.id) === String(incomingData.id));
         if (index !== -1) {
           const updatedPatients = [...prevPatients];
           updatedPatients[index] = incomingData;
@@ -48,15 +49,24 @@ export default function DashboardPage() {
       };
     }
   }, []);
+    const technicalErrorPatient = patients.find(p => {
+    const statusLower = p.status?.toLowerCase() || "";
+    return statusLower.includes("arıza") || statusLower.includes("ariza") || statusLower.includes("teknik");
+    });
 
-  // 3. Sıralama artık canlı `patients` listesi üzerinden yapılıyor
   const sortedPatients = [...patients].sort((a, b) => {
     const priority = { "kritik": 1, "teknik arıza": 2, "stabil": 3 };
     return priority[a.status] - priority[b.status];
-  });
-
+    });
   return (
     <div className="space-y-8">
+     {technicalErrorPatient && (
+        <EmergencyAlert 
+          patientStatus={technicalErrorPatient.status} 
+          patientName={technicalErrorPatient.name} 
+          sensorType="Donanım Modülü"
+        />
+      )}
       {/* İstatistik Özetleri */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
@@ -81,8 +91,9 @@ export default function DashboardPage() {
             {patients.filter(p => p.status === "stabil").length}
           </p>
         </div>
+        
       </div>
-
+      
       {/* Hasta Kartları Izgarası */}
       <PatientGrid>
         {sortedPatients.map((patient) => (

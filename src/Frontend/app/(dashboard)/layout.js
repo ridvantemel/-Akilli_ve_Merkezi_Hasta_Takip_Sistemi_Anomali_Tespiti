@@ -10,7 +10,7 @@ export default function DashboardLayout({ children }) {
         <header className="h-20 flex items-center justify-between px-8 bg-white border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-1 h-8 bg-slate-900 rounded-full"></div>
-            <h1 className="text-xl font-bold text-slate-800">KTÜ Farabi Hastanesi</h1>
+            <h1 className="text-xl font-bold text-slate-800">NO TIME TO DIE</h1>
             <h1 className="text-xl font-bold text-slate-800">Kardiyoloji Yoğum Bakım Takip Paneli</h1>
           </div>
           <UserProfile />

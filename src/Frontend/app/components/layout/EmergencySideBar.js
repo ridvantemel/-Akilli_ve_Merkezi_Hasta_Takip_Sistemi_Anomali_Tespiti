@@ -127,10 +127,17 @@ export default function EmergencySideBar() {
           })
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center opacity-30 border-2 border-dashed border-slate-700 rounded-4xl p-6 h-48">
-            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Kritik Hasta Yok</p>
+            <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">ŞUAN AKTİF BİR ANOMALİ BULUNMUYOR</p>
           </div>
         )}
       </div>
+      {/* 🚨 SADELEŞTİRİLMİŞ ALT ALAN: Sadece net ve minimal yazı */}
+      <div className="pt-4 border-t border-white/10 mt-4 flex items-center justify-center bg-slate-950/40 -mx-6 -mb-6 p-4 rounded-b-[40px]">
+        <span className="text-slate-400 text-[9px] font-black tracking-widest uppercase">
+          ALGORİTMİK DENETİM AKTİF
+        </span>
+      </div>
     </div>
+    
   );
 }

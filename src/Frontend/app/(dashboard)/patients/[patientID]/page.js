@@ -1,8 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-
 
 const PatientChart = dynamic(() => import('@/app/components/PatientChart'), { ssr: false });
 
@@ -10,13 +9,35 @@ export default function PatientDetailPage() {
   const params = useParams();
   const { patientID } = params;
 
-  // Sayfa ilk yüklendiğinde boş ekranda patlamaması için başlangıç değeri
+  // 1. STATELER (Hafızalar)
+  const [patientDetail, setPatientDetail] = useState(null); // Hastanın anlık nabzı, durumu vs.
+  const [chartData, setChartData] = useState([]); // Grafiğe çizilecek veri dizisi
+  const [chartMode, setChartMode] = useState("5m"); // Seçili olan grafik modu: 5m, 1h, 24h
   
-  const [patientDetail, setPatientDetail] = useState(null);
+  // WebSocket içinde State'in her zaman en güncel halini okuyabilmek için useRef kullanıyoruz
+  const chartModeRef = useRef(chartMode);
+  useEffect(() => { chartModeRef.current = chartMode; }, [chartMode]);
+
+  // 2. VERİTABANINDAN GEÇMİŞİ ÇEKEN FONKSİYON
+  const fetchHistory = async (range) => {
+    try {
+      // Backend'de yazdığımız o akıllı API'ye istek atıyoruz
+      const res = await fetch(`http://127.0.0.1:8000/api/patients/${patientID}/analytics?range_type=${range}`);
+      const json = await res.json();
+      setChartData(json.data || []); // Gelen geçmiş veriyi grafiğe basıyoruz
+      setChartMode(range); // Hangi butona basıldığını kaydediyoruz
+    } catch (error) {
+      console.error("Geçmiş veri çekilemedi:", error);
+    }
+  };
 
   useEffect(() => {
-    // 1. WebSocket Bağlantısını Başlat
     let isMounted = true;
+
+    // Sayfa açılır açılmaz boş kalmasın diye veritabanından son 5 dakikayı yükle!
+    fetchHistory("5m");
+
+    // Canlı WebSocket Bağlantısını Başlat
     const socket = new WebSocket("ws://127.0.0.1:8000/ws/monitor");
 
     socket.onopen = () => {
@@ -27,22 +48,31 @@ export default function PatientDetailPage() {
       if (!isMounted) return;
       try {
         const incomingData = JSON.parse(event.data);
-        // 2. Sadece bu sayfanın hastasına ait verileri kabul et
+        
+        // Sadece bu sayfanın hastasına ait verileri kabul et
         if (String(incomingData.id) === String(patientID)) {
+          
+          // A) Hastanın anlık bilgilerini (BPM, Durum) her şartta güncelle
           setPatientDetail(incomingData);
+
+          // B) EĞER "Canlı (5m)" modundaysak grafiği canlı olarak akıt!
+          // (Doktor 1 Saatlik geçmişe bakıyorsa grafiği oynatıp onu rahatsız etmiyoruz)
+          if (chartModeRef.current === "5m" && incomingData.newTick) {
+            setChartData((prev) => {
+              const updatedList = [...prev, incomingData.newTick];
+              // Liste 300'ü (5 dakikayı) aşarsa en eskiyi sil
+              if (updatedList.length > 300) {
+                updatedList.shift();
+              }
+              return updatedList;
+            });
+          }
         }
       } catch (e) {
         console.error("Veri parse hatası:", e);
       }
     };
 
-    socket.onerror = (error) => {
-      if (isMounted && socket.readyState !== WebSocket.CLOSING && socket.readyState !== WebSocket.CLOSED) {
-        console.error("🔴 Gerçek WebSocket Hatası:", error);
-      }
-    };
-
-    // 3. Sayfa kapanırken bağlantıyı temizle
     return () => {
       isMounted = false;
       if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
@@ -51,7 +81,7 @@ export default function PatientDetailPage() {
     };
   }, [patientID]);
 
-  // Eğer hasta hiç bulunamadıysa uyarı göster
+  // Veri gelene kadar yükleniyor ekranı
   if (!patientDetail) {
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[50vh] bg-white rounded-3xl border border-dashed border-slate-200">
@@ -61,6 +91,7 @@ export default function PatientDetailPage() {
       </div>
     );
   }
+
   const isKritik = patientDetail.status === "kritik";
   const isTeknik = patientDetail.status === "teknik arıza";
 
@@ -88,7 +119,6 @@ export default function PatientDetailPage() {
           </div>
         </div>
       </div>
-      
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Anlık Nabız Kutusu */}
@@ -117,13 +147,38 @@ export default function PatientDetailPage() {
         </div>
       </div>
 
-      {/* Çoklu Grafikler (Recharts hatasını önlemek için w-full ve min-h eklendi) */}
+      {/* YENİ EKLENEN: GRAFİK FİLTRELEME BUTONLARI */}
+      <div className="flex items-center justify-between w-full mt-8 mb-2 px-2">
+        <h3 className="font-bold text-slate-700">Tıbbi Eğilim Grafikleri</h3>
+        <div className="flex gap-2">
+          <button 
+            onClick={() => fetchHistory("5m")} 
+            className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${chartMode === "5m" ? "bg-slate-900 text-white shadow-md" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+          >
+            Canlı (5 Dk)
+          </button>
+          <button 
+            onClick={() => fetchHistory("1h")} 
+            className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${chartMode === "1h" ? "bg-slate-900 text-white shadow-md" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+          >
+            Son 1 Saat
+          </button>
+          <button 
+            onClick={() => fetchHistory("24h")} 
+            className={`px-4 py-2 text-xs font-bold rounded-xl transition-all ${chartMode === "24h" ? "bg-slate-900 text-white shadow-md" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"}`}
+          >
+            Son 24 Saat
+          </button>
+        </div>
+      </div>
+
+      {/* Grafikler */}
       <div className="w-full min-h-75">
-        {patientDetail.chartData && patientDetail.chartData.length > 0 ? (
-          <PatientChart data={patientDetail.chartData} isKritik={isKritik} />
+        {chartData && chartData.length > 0 ? (
+          <PatientChart data={chartData} isKritik={isKritik} />
         ) : (
           <div className="flex justify-center items-center h-64 bg-white rounded-4xl border border-slate-100">
-            <span className="text-slate-400">Canlı grafik verisi bekleniyor...</span>
+            <span className="text-slate-400">Veriler Yükleniyor...</span>
           </div>
         )}
       </div>

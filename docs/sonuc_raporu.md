@@ -15,8 +15,11 @@ Proje kapsamında geliştirdiğimiz sistemin performansını ve belirlediğimiz 
 
 ---
 
-`![Arayüzden bir görüntü](./arayuz-genel.png)`  
-*Şekil 2: Arayüzden bir görüntü*
+<img width="1600" height="803" alt="image" src="https://github.com/user-attachments/assets/e0f810a9-d851-48c6-bd80-e16d8df71499" />
+  
+<p align="center">
+  <em>Şekil 2: Arayüzden bir görüntü</em>
+</p>
 
 `![Hasta detay sayfasından kritik hasta görünümü](./kritik-hasta.png)`  
 *Şekil 3: Hasta detay sayfasından kritik hasta görünümü*

@@ -25,7 +25,7 @@ export default function LoginPage() {
   };
 
   return (
-      <div className="bg-[#E2E0FF] backdrop-blur-md p-10 rounded-[40px] shadow-2xl w-full max-w-md border border-white/50">
+      <div className="bg-blue-200 backdrop-blur-md p-10 rounded-[40px] shadow-2xl w-full max-w-md border border-white/50">
         
         <div className="text-center mb-10">
           <div className="w-16 h-16 bg-white rounded-2xl mx-auto mb-4 flex items-center justify-center text-blue-700 text-2xl font-black shadow-sm">

@@ -23,8 +23,11 @@ Proje kapsamında geliştirdiğimiz sistemin performansını ve belirlediğimiz 
 
 <img width="1600" height="813" alt="image" src="https://github.com/user-attachments/assets/895125b6-abdd-41b7-8208-7ad112cf7c31" />
 
-<p align="center"<
+<p align="center">
 <em>Şekil 3: Hasta detay sayfasından kritik hasta görünümü</em>
 </p>
-`![Hasta detay sayfasından stabil hasta görünümü](./stabil-hasta.png)`  
-*Şekil 4: Hasta detay sayfasından stabil hasta görünümü*
+<img width="1600" height="802" alt="image" src="https://github.com/user-attachments/assets/a0124439-fa35-432a-bf2c-04c85490b479" />
+
+<p align="center">
+<em>Şekil 4: Hasta detay sayfasından stabil hasta görünümü</em>
+</p>

@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import EmergencyAlert from "@/app/components/ui/EmergencyAlert";
+
 
 const PatientChart = dynamic(() => import('@/app/components/PatientChart'), { ssr: false });
 
@@ -88,7 +88,7 @@ export default function PatientDetailPage() {
           </div>
         </div>
       </div>
-      <EmergencyAlert patientStatus={patientDetail.status} patientName={patientDetail.name}></EmergencyAlert>
+      
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Anlık Nabız Kutusu */}

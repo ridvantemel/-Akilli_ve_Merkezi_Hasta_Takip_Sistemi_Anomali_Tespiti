@@ -49,10 +49,8 @@ export default function DashboardPage() {
       };
     }
   }, []);
-    const technicalErrorPatient = patients.find(p => {
-    const statusLower = p.status?.toLowerCase() || "";
-    return statusLower.includes("arıza") || statusLower.includes("ariza") || statusLower.includes("teknik");
-    });
+
+    const criticalPatientsList = patients.filter(p => p.status === "kritik");
 
   const sortedPatients = [...patients].sort((a, b) => {
     const priority = { "kritik": 1, "teknik arıza": 2, "stabil": 3 };
@@ -60,13 +58,11 @@ export default function DashboardPage() {
     });
   return (
     <div className="space-y-8">
-     {technicalErrorPatient && (
+
         <EmergencyAlert 
-          patientStatus={technicalErrorPatient.status} 
-          patientName={technicalErrorPatient.name} 
-          sensorType="Donanım Modülü"
+          criticalPatients={criticalPatientsList}
         />
-      )}
+      
       {/* İstatistik Özetleri */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">

@@ -17,7 +17,7 @@ def format_for_frontend(vital_data, result, chart_history, gercek_zaman):
         
     # 2. SONRA KIRMIZI ALARMLARI (KRİTİK) YAKALA
     # Hastalıktan kaynaklanan gerçek alarmlar
-    elif "kritik" in orijinal_durum or "şok" in orijinal_durum or "düşük" in orijinal_durum or "anormal" in orijinal_durum:
+    elif "kritik" in orijinal_durum or "alarm" in orijinal_durum or "asistol" in orijinal_durum or "şok" in orijinal_durum or "düşük" in orijinal_durum or "anormal" in orijinal_durum:
         f_status = "kritik"
         
     # 3. HER ŞEY NORMALSE (STABİL)

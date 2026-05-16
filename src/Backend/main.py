@@ -5,6 +5,7 @@ import asyncio
 # Kendi yazdığımız modüller
 from baglanti import manager
 from simulation import main_simulation 
+from database import init_db
 
 app = FastAPI()
 
@@ -41,6 +42,8 @@ async def websocket_endpoint(websocket: WebSocket):
 # Sunucu başlarken simülasyonu otomatik tetikle
 @app.on_event("startup")
 async def startup_event():
+    print("Veritabanı tabloları kontrol ediliyor...")
+    await init_db()
     # Dosya yollarının doğru olduğundan emin ol (Eğer dosyalar bulunamazsa terminalde hata yazar ama sunucu çökmez)
     hedef_dosyalar = [
         "../Database/apne_hasta.csv",

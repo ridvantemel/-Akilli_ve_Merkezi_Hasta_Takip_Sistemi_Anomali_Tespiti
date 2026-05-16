@@ -3,6 +3,8 @@ import pandas as pd
 from analyzer import RiskAnalyzer
 import schemas
 from baglanti import manager
+from database import async_session
+from models import PatientVitalRecord
 
 # --- 1. FRONTEND KÖPRÜSÜ VE DURUM EŞLEŞTİRİCİ ---
 # --- 1. FRONTEND KÖPRÜSÜ VE DURUM EŞLEŞTİRİCİ ---
@@ -95,6 +97,25 @@ async def process_patient(patient_id, df_patient):
 
                 frontend_paket = format_for_frontend(vital_data, result, chart_history, zaman_str)
 
+                try:
+                    async with async_session() as session:
+                        async with session.begin():
+                            db_record = PatientVitalRecord(
+                                patient_id=int(vital_data.patient_id),
+                                isim=vital_data.isim,
+                                elapsed_time=vital_data.elapsed_time,
+                                heart_rate=float(vital_data.heart_rate) if vital_data.heart_rate else None,
+                                respiration=float(vital_data.respiration) if vital_data.respiration else None,
+                                systolic_bp=float(vital_data.systolic_bp) if vital_data.systolic_bp else None,
+                                diastolic_bp=float(vital_data.diastolic_bp) if vital_data.diastolic_bp else None,
+                                sao2=float(vital_data.sao2) if vital_data.sao2 else None,
+                                temperature=float(vital_data.temperature) if vital_data.temperature else None,
+                                status=frontend_paket["status"], 
+                                analysis_note=frontend_paket["analysisNote"] 
+                            )
+                            session.add(db_record)
+                except Exception as db_hata:
+                    print(f"❌ [DATABASE HATASI] Hasta #{patient_id} kaydedilemedi: {db_hata}")
                 # Konsolu kirletmemek için JSON print komutları buradan kaldırıldı.
                 
                 try:

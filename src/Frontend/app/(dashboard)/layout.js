@@ -48,7 +48,7 @@ export default function DashboardLayout({ children }) {
             {/* Link flex yapısına geçirilerek logo ve yazı yan yana kusursuzca hizalandı */}
             <Link href="/" className="flex items-center gap-2.5 group">
               
-              {/* 🚨 YENİ EKLENEN LOGO ALANI */}
+              {/* YENİ EKLENEN LOGO ALANI */}
               <img 
                 src="/logo2.jpeg" 
                 alt="Panel Logo"

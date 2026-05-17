@@ -37,7 +37,7 @@ export default function UserProfile() {
     router.push("/login"); // Login'e yönlendir
   };
 
-  // Avatar için güvenli baş harf bulucu (İsim "Dr. " ile başlıyorsa 4. index, yoksa ilk harf)
+  // Güvenli baş harf bulucu (İsim "Dr. " ile başlıyorsa 4. index, "Hem. " 5.index,"Başh. 6.index" )
   const getInitial = (name) => {
     if (!name || name === "Yükleniyor...") return "?";
     if (name.startsWith("Dr. ")) return name.charAt(4);

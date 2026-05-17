@@ -112,7 +112,7 @@ export default function PatientDetailPage() {
       {/* 3'lü Yan Yana Kokpit Paneli */}
       <div className="flex flex-col lg:flex-row gap-6 items-start w-full mb-6">
         
-        {/* 🚨 GÜNCELLENEN ALAN: 3x2 Ortalı ve Büyük Sayılı Anlık Vitaller */}
+        {/* 3x2 Ortalı ve Büyük Sayılı Anlık Vitaller */}
         <div className="w-full lg:w-1/3 bg-white p-6 rounded-[40px] border border-slate-100 shadow-sm flex flex-col justify-between h-55">
           
           <div className="flex items-center justify-between mb-1">
@@ -126,7 +126,7 @@ export default function PatientDetailPage() {
             </div>
           </div>
 
-          {/* Sütunlar tam ortalandı (justify-items-center text-center) */}
+          {/* Sütunlar tam ortalandı */}
           <div className="grid grid-cols-3 gap-x-1 gap-y-5 items-center w-full justify-items-center text-center mb-5">
             
             {/* Üst Satır - 1: Nabız */}
@@ -222,7 +222,7 @@ export default function PatientDetailPage() {
         
       </div>
         
-      {/* Trend Grafik Filtreleme Butonları */}
+      {/* Grafik Filtreleme Butonları */}
       <div className="flex items-center justify-between w-full mt-8 mb-2 px-2">
         <h3 className="font-bold text-slate-700">Tıbbi Eğilim Grafikleri</h3>
         <div className="flex gap-2">
@@ -247,7 +247,7 @@ export default function PatientDetailPage() {
         </div>
       </div>
 
-      {/* Çoklu Grafikler Alanı */}
+      {/* Çoklu Grafik Alanı */}
       <div className="w-full min-h-75">
         {chartData && chartData.length > 0 ? (
           <PatientChart data={chartData} isKritik={isKritik} />

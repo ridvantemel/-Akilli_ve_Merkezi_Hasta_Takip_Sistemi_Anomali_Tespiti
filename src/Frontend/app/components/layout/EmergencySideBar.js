@@ -7,7 +7,7 @@ export default function EmergencySideBar() {
   const [mutedPatientIds, setMutedPatientIds] = useState([]);
   const audioRef = useRef(null);
 
-  // 🧠 YENİ GÜVENLİ ETKİ ALANI (EFFECT): 
+  //  YENİ GÜVENLİ ETKİ ALANI (EFFECT): 
   useEffect(() => {
     localStorage.setItem("mutedPatientIds", JSON.stringify(mutedPatientIds));
     window.dispatchEvent(new Event("muteStateChanged"));
@@ -49,7 +49,7 @@ export default function EmergencySideBar() {
     (p) => !mutedPatientIds.includes(String(p.id))
   );
 
-  // 🚀 ZOMBİ AVCISI (SES ÇALMA YÖNETİMİ) 🚀
+  // SES ÇALMA YÖNETİMİ
   useEffect(() => {
     // 1. Yeni Alarm Varsa Çal
     if (unmutedCriticalPatients.length > 0) {
@@ -149,7 +149,7 @@ export default function EmergencySideBar() {
                       <span className="text-white/40 text-[8px] font-bold">rpm</span>
                     </div>
                   )}
-                  {/* 🚨 DÜZELTME: SpO2 kontrolü solunum kontrolünden düzeltildi */}
+                  {/* DÜZELTME: SpO2 kontrolü solunum kontrolünden düzeltildi */}
                   {(patient?.newTick?.spo2 < 90) && (
                     <div className="flex items-center gap-2">
                       <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Oksijen:</span>

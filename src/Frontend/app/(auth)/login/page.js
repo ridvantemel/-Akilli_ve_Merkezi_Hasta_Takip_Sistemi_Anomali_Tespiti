@@ -25,7 +25,7 @@ export default function LoginPage() {
 
       if (data.success) {
         console.log("Giriş başarılı, yönlendiriliyor...");
-        // 🚀 BÜYÜK DETAY: Backend'den gelen doktor ismini tarayıcı hafızasına kaydediyoruz
+        // BÜYÜK DETAY: Backend'den gelen doktor ismini tarayıcı hafızasına kaydediyoruz
         // Böylece not yazarken veya sağ üstteki profilde bu ismi kullanabileceğiz.
         sessionStorage.setItem("healthguard_user", JSON.stringify(data.user));
         router.push("/"); // Dashboard ana sayfasına yönlendir
@@ -48,7 +48,7 @@ export default function LoginPage() {
               className="w-full h-full object-contain p-1 transition-transform duration-500"
             />
           </div>
-          {/* 🚨 YENİ LOGO ALANI BİTİŞİ */}
+          {/* YENİ LOGO ALANI BİTİŞİ */}
           
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Hoş Geldiniz</h1>
           <p className="text-slate-500  mt-2 font-medium italic">Akıllı ve Merkezi Hasta Takip Sistemi</p>

@@ -41,12 +41,18 @@ export default function LoginPage() {
       <div className="bg-blue-200 backdrop-blur-md p-10 rounded-[40px] shadow-2xl w-full max-w-md border border-white/50">
         
         <div className="text-center mb-10">
-          <div className="w-16 h-16 bg-white rounded-2xl mx-auto mb-4 flex items-center justify-center text-blue-700 text-2xl font-black shadow-sm">
-            KTU
+          <div className="w-24 h-24 bg-white rounded-[22px] mx-auto mb-4 flex items-center justify-center shadow-md overflow-hidden transition-all duration-500 hover:scale-105 hover:shadow-lg cursor-pointer">
+            <img 
+              src="/logo1.jpeg" 
+              alt="NO TIME TO DIE"
+              className="w-full h-full object-contain p-1 transition-transform duration-500"
+            />
           </div>
+          {/* 🚨 YENİ LOGO ALANI BİTİŞİ */}
+          
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Hoş Geldiniz</h1>
-          <p className="text-slate-500 text-xs mt-2 font-medium italic">Akıllı ve Merkezi Hasta Takip Sistemi</p>
-          <p className="text-slate-500 text-[10px] mt-1 font-bold tracking-widest uppercase">"NO TIME TO DIE"</p>
+          <p className="text-slate-500  mt-2 font-medium italic">Akıllı ve Merkezi Hasta Takip Sistemi</p>
+          <p className="text-slate-500 mt-1 font-bold tracking-widest uppercase">"NO TIME TO DIE"</p>
         </div>
 
         {/* Hata Mesajı Alanı */}

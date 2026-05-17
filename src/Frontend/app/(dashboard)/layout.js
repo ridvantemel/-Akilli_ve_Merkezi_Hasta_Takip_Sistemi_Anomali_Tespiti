@@ -42,11 +42,20 @@ export default function DashboardLayout({ children }) {
         {/* Header Alanı */}
         <header className="relative h-20 flex items-center justify-between px-8 bg-white border-b border-slate-100">
           
-          {/* 1. SOL KISIM: Marka Logosu */}
+          {/* 1. SOL KISIM: Marka Logosu ve İsmi */}
           <div className="flex items-center gap-3 z-10">
             <div className="w-1 h-8 bg-slate-900 rounded-full"></div>
-            <Link href="/">
-              <h1 className="text-slate-950 font-black tracking-widest text-lg hover:text-blue-950 transition-colors cursor-pointer">
+            {/* Link flex yapısına geçirilerek logo ve yazı yan yana kusursuzca hizalandı */}
+            <Link href="/" className="flex items-center gap-2.5 group">
+              
+              {/* 🚨 YENİ EKLENEN LOGO ALANI */}
+              <img 
+                src="/logo2.jpeg" 
+                alt="Panel Logo"
+                className="w-17 h-17 object-contain rounded-lg transition-transform duration-300 group-hover:scale-105"
+              />
+              
+              <h1 className="text-slate-950 font-black tracking-widest text-lg group-hover:text-blue-950 transition-colors cursor-pointer">
                 NO TIME TO DIE
               </h1>
             </Link>

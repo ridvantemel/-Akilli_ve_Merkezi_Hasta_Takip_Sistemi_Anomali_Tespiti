@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
+import PatientNotes from "@/app/components/PatientNotes";
 
 const PatientChart = dynamic(() => import('@/app/components/PatientChart'), { ssr: false });
 
@@ -10,22 +11,20 @@ export default function PatientDetailPage() {
   const { patientID } = params;
 
   // 1. STATELER (Hafızalar)
-  const [patientDetail, setPatientDetail] = useState(null); // Hastanın anlık nabzı, durumu vs.
-  const [chartData, setChartData] = useState([]); // Grafiğe çizilecek veri dizisi
-  const [chartMode, setChartMode] = useState("5m"); // Seçili olan grafik modu: 5m, 1h, 24h
+  const [patientDetail, setPatientDetail] = useState(null); 
+  const [chartData, setChartData] = useState([]); 
+  const [chartMode, setChartMode] = useState("5m"); 
   
-  // WebSocket içinde State'in her zaman en güncel halini okuyabilmek için useRef kullanıyoruz
   const chartModeRef = useRef(chartMode);
   useEffect(() => { chartModeRef.current = chartMode; }, [chartMode]);
 
   // 2. VERİTABANINDAN GEÇMİŞİ ÇEKEN FONKSİYON
   const fetchHistory = async (range) => {
     try {
-      // Backend'de yazdığımız o akıllı API'ye istek atıyoruz
       const res = await fetch(`http://127.0.0.1:8000/api/patients/${patientID}/analytics?range_type=${range}`);
       const json = await res.json();
-      setChartData(json.data || []); // Gelen geçmiş veriyi grafiğe basıyoruz
-      setChartMode(range); // Hangi butona basıldığını kaydediyoruz
+      setChartData(json.data || []); 
+      setChartMode(range); 
     } catch (error) {
       console.error("Geçmiş veri çekilemedi:", error);
     }
@@ -33,11 +32,8 @@ export default function PatientDetailPage() {
 
   useEffect(() => {
     let isMounted = true;
-
-    // Sayfa açılır açılmaz boş kalmasın diye veritabanından son 5 dakikayı yükle!
     fetchHistory("5m");
 
-    // Canlı WebSocket Bağlantısını Başlat
     const socket = new WebSocket("ws://127.0.0.1:8000/ws/monitor");
 
     socket.onopen = () => {
@@ -49,18 +45,12 @@ export default function PatientDetailPage() {
       try {
         const incomingData = JSON.parse(event.data);
         
-        // Sadece bu sayfanın hastasına ait verileri kabul et
         if (String(incomingData.id) === String(patientID)) {
-          
-          // A) Hastanın anlık bilgilerini (BPM, Durum) her şartta güncelle
           setPatientDetail(incomingData);
 
-          // B) EĞER "Canlı (5m)" modundaysak grafiği canlı olarak akıt!
-          // (Doktor 1 Saatlik geçmişe bakıyorsa grafiği oynatıp onu rahatsız etmiyoruz)
           if (chartModeRef.current === "5m" && incomingData.newTick) {
             setChartData((prev) => {
               const updatedList = [...prev, incomingData.newTick];
-              // Liste 300'ü (5 dakikayı) aşarsa en eskiyi sil
               if (updatedList.length > 300) {
                 updatedList.shift();
               }
@@ -81,7 +71,6 @@ export default function PatientDetailPage() {
     };
   }, [patientID]);
 
-  // Veri gelene kadar yükleniyor ekranı
   if (!patientDetail) {
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[50vh] bg-white rounded-3xl border border-dashed border-slate-200">
@@ -120,20 +109,97 @@ export default function PatientDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Anlık Nabız Kutusu */}
-        <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm inline-block self-start">
-          <p className="text-[10px] font-bold text-slate-400 tracking-widest mb-2 uppercase">Anlık Nabız</p>
-          <div className="flex items-baseline gap-2">
-            <span className={`text-7xl font-black leading-none ${isKritik ? "text-red-600 animate-pulse" : "text-slate-900"}`}>
-              {Math.round(patientDetail.heartRate || 0)}
-            </span>
-            <span className="text-slate-400 font-bold text-xl uppercase tracking-tighter">BPM</span>
+      {/* 3'lü Yan Yana Kokpit Paneli */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start w-full mb-6">
+        
+        {/* 🚨 GÜNCELLENEN ALAN: 3x2 Ortalı ve Büyük Sayılı Anlık Vitaller */}
+        <div className="w-full lg:w-1/3 bg-white p-6 rounded-[40px] border border-slate-100 shadow-sm flex flex-col justify-between h-55">
+          
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Anlık Vitaller</p>
+            <div className="flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span className="text-[8px] font-black text-emerald-500 tracking-widest uppercase">Canlı</span>
+            </div>
+          </div>
+
+          {/* Sütunlar tam ortalandı (justify-items-center text-center) */}
+          <div className="grid grid-cols-3 gap-x-1 gap-y-5 items-center w-full justify-items-center text-center mb-5">
+            
+            {/* Üst Satır - 1: Nabız */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">Nabız</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className={`text-3xl font-black leading-none tracking-tight ${patientDetail.heartRate >= 115 || patientDetail.heartRate < 50  ? "text-red-600 animate-pulse" : "text-slate-900"}`}>
+                  {patientDetail?.newTick?.heartRate ? Math.round(patientDetail.newTick.heartRate) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">bpm</span>
+              </div>
+            </div>
+
+            {/* Üst Satır - 2: SpO2 */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">SpO2</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className={`text-3xl font-black leading-none tracking-tight ${patientDetail?.newTick?.spo2 < 90 ? "text-red-600 animate-pulse" : "text-slate-900"}`}>
+                  {patientDetail?.newTick?.spo2 ? Math.round(patientDetail.newTick.spo2) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">%</span>
+              </div>
+            </div>
+
+            {/* Üst Satır - 3: Sistolik Tansiyon */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">Sistolik</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className="text-3xl font-black leading-none tracking-tight text-slate-900">
+                  {patientDetail?.newTick?.nibpSys ? Math.round(patientDetail.newTick.nibpSys) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">mmHg</span>
+              </div>
+            </div>
+
+            {/* Alt Satır - 1: Diyastolik Tansiyon */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">Diyastolik</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className="text-3xl font-black leading-none tracking-tight text-slate-900">
+                  {patientDetail?.newTick?.nibpDia ? Math.round(patientDetail.newTick.nibpDia) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">mmHg</span>
+              </div>
+            </div>
+
+            {/* Alt Satır - 2: Solunum Hızı */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">Solunum</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className={`text-3xl font-black leading-none tracking-tight ${patientDetail?.newTick?.respRate > 25 || patientDetail?.newTick?.respRate < 8  ? "text-red-600 animate-pulse" : "text-slate-900"}`}>
+                  {patientDetail?.newTick?.respRate ? Math.round(patientDetail.newTick.respRate) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">rpm</span>
+              </div>
+            </div>
+
+            {/* Alt Satır - 3: Vücut Sıcaklığı */}
+            <div className="flex flex-col items-center justify-center text-center">
+              <span className="text-[9px] font-bold text-slate-400 uppercase mb-0.5">Vücut Isısı</span>
+              <div className="flex items-baseline justify-center gap-0.5">
+                <span className={`text-3xl font-black leading-none tracking-tight ${patientDetail?.newTick?.temp > 38 || patientDetail?.newTick?.temp < 35  ? "text-red-600 animate-pulse" : "text-slate-900"}`}>
+                  {patientDetail?.newTick?.temp ? patientDetail.newTick.temp.toFixed(1) : "--"}
+                </span>
+                <span className="text-[8px] font-bold text-slate-400 ml-0.5">°C</span>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        {/* Algoritma Denetim Paneli */}
-        <div className={`p-8 rounded-[40px] text-white flex flex-col justify-center min-h-35 transition-all duration-500 ${
+        {/* 2. Kutu: Algoritma Denetim Paneli */}
+        <div className={`w-full lg:w-1/3 p-6 rounded-[40px] text-white flex flex-col justify-center h-55 transition-all duration-500 ${
           isKritik ? "bg-red-900 shadow-lg shadow-red-100" :
           isTeknik ? "bg-amber-600 shadow-amber-100" : "bg-slate-900"
         }`}>
@@ -145,9 +211,18 @@ export default function PatientDetailPage() {
             {patientDetail.analysisNote}
           </p>
         </div>
+        
+        {/* 3. Kutu: Klinik Notlar */}
+        <div className="w-full lg:w-1/3 h-55">
+          <PatientNotes 
+            patientID={patientID} 
+            currentTime={chartData.length > 0 ? chartData[chartData.length - 1].time : "00:00"} 
+          />
+        </div>
+        
       </div>
-
-      {/* YENİ EKLENEN: GRAFİK FİLTRELEME BUTONLARI */}
+        
+      {/* Trend Grafik Filtreleme Butonları */}
       <div className="flex items-center justify-between w-full mt-8 mb-2 px-2">
         <h3 className="font-bold text-slate-700">Tıbbi Eğilim Grafikleri</h3>
         <div className="flex gap-2">
@@ -172,13 +247,13 @@ export default function PatientDetailPage() {
         </div>
       </div>
 
-      {/* Grafikler */}
+      {/* Çoklu Grafikler Alanı */}
       <div className="w-full min-h-75">
         {chartData && chartData.length > 0 ? (
           <PatientChart data={chartData} isKritik={isKritik} />
         ) : (
           <div className="flex justify-center items-center h-64 bg-white rounded-4xl border border-slate-100">
-            <span className="text-slate-400">Veriler Yükleniyor...</span>
+            <span className="text-slate-400 animate-pulse">Veriler Yükleniyor...</span>
           </div>
         )}
       </div>

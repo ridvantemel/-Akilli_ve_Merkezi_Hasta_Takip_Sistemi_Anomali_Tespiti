@@ -10,17 +10,30 @@ export default function LoginPage() {
   
   const router = useRouter();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(""); // Önceki hataları temizle
 
-    // ŞİMDİLİK: Backend bağlanana kadar basit bir demo kontrolü
-    // Personel No: 272727, Şifre: ceng123
-    if (personelNo === "272727" && password === "ceng123") {
-      console.log("Giriş başarılı, yönlendiriliyor...");
-      router.push("/"); // Dashboard ana sayfasına yönlendir
-    } else {
-      setError("Personel numarası veya şifre hatalı!");
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ personel_no: personelNo, password: password })
+      });
+      
+      const data = await res.json();
+
+      if (data.success) {
+        console.log("Giriş başarılı, yönlendiriliyor...");
+        // 🚀 BÜYÜK DETAY: Backend'den gelen doktor ismini tarayıcı hafızasına kaydediyoruz
+        // Böylece not yazarken veya sağ üstteki profilde bu ismi kullanabileceğiz.
+        sessionStorage.setItem("healthguard_user", JSON.stringify(data.user));
+        router.push("/"); // Dashboard ana sayfasına yönlendir
+      } else {
+        setError(data.mesaj);
+      }
+    } catch (err) {
+      setError("Sunucuya bağlanılamadı. Lütfen arka plan servislerinin çalıştığından emin olun.");
     }
   };
 

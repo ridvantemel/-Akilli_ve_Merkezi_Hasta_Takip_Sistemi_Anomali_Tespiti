@@ -8,10 +8,9 @@ export default function EmergencySideBar() {
   const audioRef = useRef(null);
 
   // 🧠 YENİ GÜVENLİ ETKİ ALANI (EFFECT): 
-  // Susturulanlar listesi her değiştiğinde, render döngüsünü bozmadan arka planda çalışır.
   useEffect(() => {
     localStorage.setItem("mutedPatientIds", JSON.stringify(mutedPatientIds));
-    window.dispatchEvent(new Event("muteStateChanged")); // Üst bara şimdi güvenle haber verebiliriz
+    window.dispatchEvent(new Event("muteStateChanged"));
   }, [mutedPatientIds]);
 
   useEffect(() => {
@@ -22,7 +21,6 @@ export default function EmergencySideBar() {
       if (!isMounted) return;
       const incomingData = JSON.parse(event.data);
 
-      // Hasta artık kritik değilse temiz bir şekilde listeden çıkar (Yan etki barındırmaz)
       if (incomingData.status !== "kritik") {
         setMutedPatientIds((prev) => prev.filter((id) => id !== String(incomingData.id)));
       }
@@ -51,23 +49,36 @@ export default function EmergencySideBar() {
     (p) => !mutedPatientIds.includes(String(p.id))
   );
 
-  // Ses Çalma Yönetimi
+  // 🚀 ZOMBİ AVCISI (SES ÇALMA YÖNETİMİ) 🚀
   useEffect(() => {
+    // 1. Yeni Alarm Varsa Çal
     if (unmutedCriticalPatients.length > 0) {
       if (!audioRef.current) {
         audioRef.current = new Audio("/sounds/alarm.mp3");
         audioRef.current.loop = true;
       }
       audioRef.current.play().catch((err) => console.log("Ses engeli:", err));
-    } else {
+    } 
+    // 2. Alarm Yoksa Sustur
+    else {
       if (audioRef.current) {
         audioRef.current.pause();
+        audioRef.current.currentTime = 0; // Başa sar
         audioRef.current = null;
       }
     }
+
+    // 3. EN ÖNEMLİ KISIM (CLEANUP): Bileşen ölürse/çıkış yapılırsa sesi ZORLA KES!
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current = null;
+        console.log("🛑 Bileşen kapandı, zombi alarm zorla susturuldu.");
+      }
+    };
   }, [unmutedCriticalPatients.length]);
 
-  // Bireysel Susturma Fonksiyonu (Artık çok daha temiz ve sadece state değiştiriyor)
   const toggleMutePatient = (id) => {
     const stringId = String(id);
     if (mutedPatientIds.includes(stringId)) {
@@ -111,13 +122,43 @@ export default function EmergencySideBar() {
                     </Link>
                     <span className="text-red-400 text-[10px] font-black italic">#{patient.id}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Nabız:</span>
-                    <span className={`font-black text-lg ${isThisMuted ? "text-white/80" : "text-red-400 animate-pulse"}`}>
-                      {patient.heartRate}
-                    </span>
-                    <span className="text-white/40 text-[8px] font-bold">BPM</span>
-                  </div>
+                  {(patient.heartRate > 115 || patient.heartRate < 50) && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Nabız:</span>
+                      <span className={`font-black text-lg ${isThisMuted ? "text-white/80" : "text-red-400 animate-pulse"}`}>
+                        {patient.heartRate}
+                      </span>
+                      <span className="text-white/40 text-[8px] font-bold">BPM</span>
+                    </div>
+                  )}
+                  {(patient?.newTick?.temp > 38 || patient?.newTick?.temp < 35) && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Ateş:</span>
+                      <span className={`font-black text-lg ${isThisMuted ? "text-white/80" : "text-red-400 animate-pulse"}`}>
+                        {patient?.newTick?.temp?.toFixed(1)}
+                      </span>
+                      <span className="text-white/40 text-[8px] font-bold">°C</span>
+                    </div>
+                  )}
+                  {(patient?.newTick?.respRate > 25 || patient?.newTick?.respRate < 8) && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Solunum:</span>
+                      <span className={`font-black text-lg ${isThisMuted ? "text-white/80" : "text-red-400 animate-pulse"}`}>
+                        {patient?.newTick?.respRate}
+                      </span>
+                      <span className="text-white/40 text-[8px] font-bold">rpm</span>
+                    </div>
+                  )}
+                  {/* 🚨 DÜZELTME: SpO2 kontrolü solunum kontrolünden düzeltildi */}
+                  {(patient?.newTick?.spo2 < 90) && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-white/60 text-[10px] font-medium uppercase">Kritik Oksijen:</span>
+                      <span className={`font-black text-lg ${isThisMuted ? "text-white/80" : "text-red-400 animate-pulse"}`}>
+                        {patient?.newTick?.spo2}
+                      </span>
+                      <span className="text-white/40 text-[8px] font-bold">%</span>
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -137,13 +178,11 @@ export default function EmergencySideBar() {
           </div>
         )}
       </div>
-      {/* 🚨 SADELEŞTİRİLMİŞ ALT ALAN: Sadece net ve minimal yazı */}
       <div className="pt-4 border-t border-white/10 mt-4 flex items-center justify-center bg-slate-950/40 -mx-6 -mb-6 p-4 rounded-b-[40px]">
         <span className="text-slate-400 text-[9px] font-black tracking-widest uppercase">
           ALGORİTMİK DENETİM AKTİF
         </span>
       </div>
     </div>
-    
   );
 }

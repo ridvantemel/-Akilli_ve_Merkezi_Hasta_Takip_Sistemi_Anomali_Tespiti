@@ -2,13 +2,15 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 from datetime import datetime, timedelta
-from sqlalchemy import select, func, text # text modülü eklendi
+from sqlalchemy import select, func, text 
+from models import User
+import schemas
 
 # Kendi yazdığımız modüller
 from baglanti import manager
 from simulation import main_simulation 
 from database import init_db, async_session
-from models import PatientVitalRecord
+from models import PatientVitalRecord,PatientNote
 
 app = FastAPI()
 
@@ -25,6 +27,40 @@ app.add_middleware(
 @app.get("/")
 async def root():
     return {"mesaj": "HealthGuard API Sapasağlam Çalışıyor!"}
+
+# --- KLİNİK NOTLAR İÇİN ENDPOINTLER ---
+
+@app.post("/api/patients/{patient_id}/notes")
+async def add_patient_note(patient_id: int, note: schemas.NoteCreate):
+    async with async_session() as session:
+        async with session.begin():
+            yeni_not = PatientNote(
+                patient_id=patient_id,
+                doctor_name=note.doctor_name,
+                note_text=note.note_text,
+                simulation_time=note.simulation_time # Frontend'den gelen simülasyon saati
+            )
+            session.add(yeni_not)
+        return {"success": True, "mesaj": "Not başarıyla kaydedildi"}
+
+@app.get("/api/patients/{patient_id}/notes")
+async def get_patient_notes(patient_id: int):
+    async with async_session() as session:
+        # Notları id'ye göre en yeniden eskiye sıralayarak getir
+        stmt = select(PatientNote).where(PatientNote.patient_id == patient_id).order_by(PatientNote.id.desc())
+        result = await session.execute(stmt)
+        notes = result.scalars().all()
+        
+        formatted_notes = []
+        for n in notes:
+            formatted_notes.append({
+                "id": n.id,
+                "doctor_name": n.doctor_name,
+                "note_text": n.note_text,
+                "time": n.simulation_time # Gerçek saat yerine artık "00:14" gibi simülasyon saati dönecek
+            })
+            
+        return {"success": True, "notes": formatted_notes}
 
 # ================= KUSURSUZLAŞTIRILMIŞ ANALİTİK ENDPOINT'I =================
 @app.get("/api/patients/{patient_id}/analytics")
@@ -132,23 +168,42 @@ async def websocket_endpoint(websocket: WebSocket):
         manager.disconnect(websocket)
         print("🔴 NEXT.JS BAĞLANTISI KOPTU.")
 
-# Sunucu başlarken otomatik tetiklenen kısım
 @app.on_event("startup")
 async def startup_event():
     print("Veritabanı tabloları kontrol ediliyor...")
     await init_db()
     
-    # --- TEMİZ SAYFA MEKANİZMASI (ZAMAN SIKIŞMASINI ÖNLER) ---
+    # EKRAN TEMİZLEME VE SIFIRLAMA ADIMI
     print("Eski simülasyon kalıntıları temizleniyor...")
     try:
         async with async_session() as session:
             async with session.begin():
-                # Tabloyu sıfırlar ve ID sayacını 1'den başlatır
-                await session.execute(text("TRUNCATE TABLE patient_vitals RESTART IDENTITY;"))
-        print("🗑️ Veritabanı başarıyla sıfırlandı. Yeni temiz simülasyon hazır!")
+                # DİKKAT: Virgül koyarak hem patient_vitals hem de patient_notes tablosunu ekledik.
+                # RESTART IDENTITY komutu sayesinde ID sayaçları da tekrar 1'den başlayacak.
+                # 'users' tablosuna dokunmadığımız için doktor hesapları asla silinmez!
+                await session.execute(text("TRUNCATE TABLE patient_vitals, patient_notes RESTART IDENTITY;"))
+        print("🗑️ Hasta sensör verileri ve klinik notlar sıfırlandı. Doktor hesapları KORUNDU.")
     except Exception as e:
         print(f"⚠️ Sıfırlama adımı atlandı: {e}")
-    # --------------------------------------------------------
+
+    # İLK YÖNETİCİ HESABINI OLUŞTUR (Eğer hiç kullanıcı yoksa)
+    try:
+        async with async_session() as session:
+            result = await session.execute(select(User))
+            if not result.scalars().first():
+                print("👤 Veritabanında hiç kullanıcı yok. Varsayılan Dr. Züleyha hesabı oluşturuluyor...")
+                seed_user = User(
+                    personel_no="272727", 
+                    password="ceng123", 
+                    name="Dr. Züleyha Gültekin", 
+                    role="Kardiyoloji Uzmanı"
+                )
+                session.add(seed_user)
+                await session.commit()
+    except Exception as e:
+         print(f"Kullanıcı kontrolü hatası: {e}")
+
+    
 
     hedef_dosyalar = [
         "../Database/apne_hasta.csv",
@@ -163,3 +218,22 @@ async def startup_event():
         "../Database/tasikardi_hasta.csv"
     ]
     asyncio.create_task(main_simulation(hedef_dosyalar))
+
+@app.post("/api/auth/login")
+async def login(req: schemas.LoginRequest):
+    """
+    Kullanıcının veritabanındaki bilgilerini kontrol eden giriş kapısı.
+    """
+    async with async_session() as session:
+        stmt = select(User).where(User.personel_no == req.personel_no, User.password == req.password)
+        result = await session.execute(stmt)
+        user = result.scalars().first()
+        
+        if user:
+            return {
+                "success": True, 
+                "mesaj": "Giriş başarılı", 
+                "user": {"name": user.name, "role": user.role, "hospital": user.hospital}
+            }
+        else:
+            return {"success": False, "mesaj": "Personel numarası veya şifre hatalı!"}

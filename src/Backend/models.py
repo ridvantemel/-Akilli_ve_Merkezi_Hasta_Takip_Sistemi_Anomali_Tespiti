@@ -24,3 +24,22 @@ class PatientVitalRecord(Base):
     
     # Kayıt Zaman Damgası
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    personel_no = Column(String, unique=True, index=True, nullable=False)
+    password = Column(String, nullable=False) # Gerçek projelerde hashlenir
+    name = Column(String, nullable=False)
+    role = Column(String, nullable=False)
+    hospital = Column(String, default="NO TIME TO DIE")
+class PatientNote(Base):
+    __tablename__ = "patient_notes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, index=True, nullable=False)
+    doctor_name = Column(String, nullable=False) 
+    note_text = Column(String, nullable=False)   
+    simulation_time = Column(String, nullable=False) # 00:00 formatındaki grafik saati
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

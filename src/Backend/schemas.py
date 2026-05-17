@@ -37,3 +37,17 @@ class PatientDashboardUI(BaseModel):
     calculated_map: Optional[float] = Field(default=None, description="Hesaplanmış Ortalama Arter Basıncı (MAP)")
     shock_index: Optional[float] = Field(default=None, description="Hesaplanmış Şok İndeksi (HR/SYS)")
     elapsed_time: float = Field(..., description="Grafiklerin X ekseni için zaman damgası")
+
+class LoginRequest(BaseModel):
+    personel_no: str
+    password: str
+
+class LoginResponse(BaseModel):
+    success: bool
+    mesaj: str
+    user: Optional[dict] = None
+
+class NoteCreate(BaseModel):
+    doctor_name: str
+    note_text: str
+    simulation_time: str

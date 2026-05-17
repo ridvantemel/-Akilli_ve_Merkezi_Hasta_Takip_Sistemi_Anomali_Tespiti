@@ -373,6 +373,31 @@ Proje kapsamında geliştirdiğimiz sistemin performansını ve belirlediğimiz 
 <em>Şekil 4: Hasta detay sayfasından stabil hasta görünümü</em>
 </p>
 
+### 12.2 Karşılaşılan Zorluklar ve Çözüm Yolları
+
+Bu bölümde, projenin geliştirme sürecinde karşılaşılan engeller ve bu engellerin aşılmasında uygulanan yöntemler aşağıda ayrıntılı bir şekilde açıklanmıştır.
+
+#### 12.2.1. Veri Temini ve Veri Modelleme Zorlukları
+
+* **Uygun Veri Setine Erişim ve Sentetik Veri Üretimi:** Projenin temelini oluşturan EKG ve nabız gibi yaşamsal bulgular için dış kaynaklardan gerçek zamanlı, işlenebilir ve açık erişimli veri seti temini noktasında kısıtlarla karşılaşılmıştır. Bu engeli aşmak amacıyla akademik literatürdeki fizyolojik parametreler ve klinik referanslar temel alınarak sisteme uygun, tıbbi gerçekliğe sahip veri setleri ekibimiz tarafından manuel olarak modellenmiş ve üretilmiştir.
+* **Veri Doğruluğu ve Klinik Uyumluluk:** Üretilen verilerin gürültü seviyelerini ve sinyal karakteristiklerini tıbbi standartlara yaklaştırmak teknik bir hassasiyet gerektirmiştir. Bu süreçte verilerin sağlıklı ve analiz edilebilir bir yapıya sahip olması için kaynaklardaki klinik veriler titizlikle incelenmiş; anomali ve gürültü (artefakt) senaryoları bu veriler ışığında yapılandırılmıştır.
+* **Özel Gözlem Arayüzü ve Veri Doğrulama:** Üretilen verilerin sistemin analiz katmanına iletilmeden önce doğruluğunu görsel olarak teyit etmek amacıyla ekibimiz tarafından özel bir izleme arayüzü kurulmuştur. Bu arayüz aracılığıyla veriler, kalıcı bir veri tabanı kaydı oluşturulmadan önce anlık olarak görselleştirilip düzenlenmiş ve VitalSign standartlarına uygun paketlere dönüştürülerek doğrudan sistemin işleme birimine aktarılmıştır.
+
+#### 12.2.2. Sistem Entegrasyonu (Full-Stack) Zorlukları
+
+* **Backend ve Frontend Haberleşmesi:** Python-FastAPI tabanlı backend birimi ile Next.js tabanlı frontend biriminin kesintisiz entegrasyonu aşamasında veri tipi uyumsuzlukları ve senkronizasyon sorunları yaşanmıştır.
+* **Veri Transfer Modelleri (DTO):** Backend'den gelen analiz sonuçlarının frontend'e kayıpsız iletilmesi için karmaşık JSON paket yapıları (DTO) tasarlanmış ve veri aktarım protokolleri standardize edilmiştir.
+
+#### 12.2.3. Backend ve Algoritmik Zorluklar
+
+* **Gerçek Zamanlılık Baskısı:** Anomali tespit algoritmasının (Z-Skoru) her saniye güncellenen veri akışı içinde 500 ms gecikme sınırını aşmadan çalışmasını sağlamak ciddi bir performans optimizasyonu gerektirmiştir.
+* **Kalıcı Veri Yönetimi:** Binlerce veri noktasının SlidingWindow (Kayar Pencere) mantığıyla hafızada tutulurken aynı zamanda sistem loglarının veri tabanına hatasız kaydedilmesi sürecinde veri tabanı kilitlenmelerine karşı hata yakalama (Global Exception Handling) mekanizmaları kurgulanmıştır.
+
+#### 12.2.4. Frontend ve Kullanıcı Deneyimi (UI/UX) Zorlukları
+
+* **Bilişsel Yükün Azaltılması:** Sağlık personelinin stres altındaki çalışma koşulları göz önüne alınarak, karmaşık verilerin kafa karıştırmayacak şekilde sadeleştirilmesi zorlayıcı bir tasarım süreci olmuştur.
+* **Dinamik Panel Güncellemeleri:** Merkezi izleme panelinde en az 10 hastanın verisinin saniyeler içinde gecikme olmadan yenilenmesi ve risk seviyelerine göre dinamik olarak renk değiştirmesi (Yeşil, Sarı, Kırmızı) Next.js tarafında performans odaklı bir arayüz yönetimi ile çözülmüştür.
+
 ## 12.3 Gelecek Çalışmalar
 
 Projenin mevcut kapsamı, istatistiksel yöntemlerle alarm yorgunluğunu azaltmaya odaklanmış olsa da sistemin sürdürülebilirliği, ölçeklenebilirliği ve klinik etkinliğini artırmak amacıyla gelecekte şu geliştirmelerin yapılması planlanmaktadır:

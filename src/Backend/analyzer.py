@@ -2,9 +2,8 @@ import numpy as np
 
 class SlidingWindow:
     """
-    Dinamik bellek yönetimi (Z-Skoru) için Kayan Pencere sınıfı.
-    Son 5 dakikalık (7500 örnek) veriyi tutarak hastanın 'kişisel normalini' öğrenir
-    ve anlık anomalileri standart sapma üzerinden tespit eder.
+    Z-Skoru hesaplamaları için son 5 dakikalık (7500 örnek) veriyi 
+    hafızada tutan Kayan Pencere (Sliding Window) sınıfı.
     """
     def __init__(self, max_size: int = 7500): 
         self.data_buffer = []
@@ -13,13 +12,13 @@ class SlidingWindow:
 
     def peek_z_score(self, value: float) -> float:
         """
-        Veriyi belleğe yazmadan (hafıza zehirlenmesini önlemek için) önce 
-        mevcut standart sapmaya göre ne kadar saptığını (Z-Skor) hesaplar.
+        Veriyi tampon belleğe yazmadan önce mevcut standart sapmaya göre 
+        ne kadar saptığını (Z-Skor) hesaplar.
         """
         if value is None: 
             return 0.0
         
-        # Kalibrasyon Süreci (Grace Period): İlk 10 veride alarm üretilmez
+        # Kalibrasyon Süreci: İlk 10 veride anomali hesaplaması yapılmaz
         if len(self.data_buffer) < 10: 
             return 0.0 
 
@@ -27,8 +26,7 @@ class SlidingWindow:
         std_dev = np.std(self.data_buffer)
         self.last_mean = mean
 
-        # Biyolojik Tolerans (Epsilon): Matematiksel 'Sıfıra Bölünme' hatalarını
-        # ve mikro-değişimlerin devasa Z-skorları üretmesini engeller.
+        # Mikro değişimlerin aşırı yüksek Z-Skoru üretmesini ve sıfıra bölünme hatasını engelleme
         if std_dev < 1.0:
             std_dev = 1.0
 
@@ -36,9 +34,8 @@ class SlidingWindow:
 
     def add_value(self, value: float, is_artifact: bool = False):
         """
-        Gelen veriyi belleğe ekler. Eğer çapraz doğrulama mekanizması verinin 
-        'gürültü/artefakt' olduğuna karar verdiyse, belleği korumak için (Memory Freeze)
-        anormal veri yerine son temiz ortalama kaydedilir.
+        Gelen veriyi tampon belleğe ekler. Artefakt durumunda 
+        veri gürültüsünü önlemek için son temiz ortalamayı kaydeder.
         """
         if value is None: 
             return
@@ -52,16 +49,15 @@ class SlidingWindow:
         else:
             self.data_buffer.append(value)
 
-        # Bellek sınırını aşarsa en eski veriyi sil (FIFO)
+        # FIFO (First-In, First-Out) bellek sınır kontrolü
         if len(self.data_buffer) > self.max_size:
             self.data_buffer.pop(0)
 
 
 class RiskAnalyzer:
     """
-    Hayati bulguları analiz eden Karar Destek Motoru.
-    Alarm Yorgunluğunu (Alarm Fatigue) önlemek için; Hysteresis (Esneme payı), 
-    Sensor Fusion (Çapraz doğrulama) ve Persistence (Zaman sayacı) mekanizmalarını kullanır.
+    Hayati bulguları Hysteresis, Sensor Fusion ve Persistence 
+    mekanizmalarıyla analiz eden Karar Destek Motoru.
     """
     def __init__(self):
         self.z_score_threshold = 3.0 
@@ -71,7 +67,7 @@ class RiskAnalyzer:
         self.temp_window = SlidingWindow()
         self.rr_window = SlidingWindow()
 
-        # Alarm Hysteresis (Durum) Hafızası
+        # Alarm Durum Hafızası (Hysteresis kontrolü için)
         self.active_alarms = {
             "tasikardi": False, "bradikardi": False,
             "dusuk_solunum": False, "yuksek_solunum": False,
@@ -79,8 +75,7 @@ class RiskAnalyzer:
             "dusuk_spo2": False, "anormal_ates": False
         }
         
-        # Alarm Persistence (Süreklilik) Sayaçları
-        # Saniyede ~25 veri işlenir. Limit 25 = 1 saniyelik mikro-gecikme filtresi
+        # Alarm Süreklilik Sayaçları (Persistence kontrolü için)
         self.counters = {k: 0 for k in self.active_alarms.keys()}
         self.persistence_limit = 25 
 
@@ -91,17 +86,16 @@ class RiskAnalyzer:
         return None
 
     def calculate_shock_index(self, hr: float, sbp: float) -> float:
-        """Şok İndeksi (SI): İç kanama ve sepsisin erken teşhisi için kullanılır."""
+        """Şok İndeksi (SI) Hesaplaması"""
         if hr is not None and sbp is not None and sbp > 0: 
             return round(hr / sbp, 2)
         return None
 
     def analyze_vitals(self, vitals) -> dict:
         """
-        Sensörden gelen tek bir zaman damgasına ait veriyi analiz eder.
-        Dönüş: Hastanın anlık durumu, alarm tetikleyicileri ve indeksleri içeren sözlük.
+        Anlık hayati bulguları analiz ederek risk durumunu ve klinik kararları raporlar.
         """
-        # 1. Z-Skorlarını Kopya Çekerek (Peek) İncele
+        # 1. Mevcut parametrelerin Z-Skor önizlemeleri
         hr_z = self.hr_window.peek_z_score(vitals.heart_rate)
         spo2_z = self.spo2_window.peek_z_score(vitals.sao2)
         sys_z = self.sys_window.peek_z_score(vitals.systolic_bp)
@@ -112,37 +106,36 @@ class RiskAnalyzer:
         map_val = self.calculate_map(vitals.systolic_bp, vitals.diastolic_bp)
         si_val = self.calculate_shock_index(vitals.heart_rate, vitals.systolic_bp)
 
-        # 2. Sensor Fusion: Çapraz Gürültü Kontrolü (Motion Artifact Rejection)
-        # Nabız ve Oksijen aynı anda Z>3 sınırını aşıyorsa bu yüksek ihtimalle harekettir.
+        # 2. Sensor Fusion: Çapraz Sinyal Doğrulama (Hareket Artefaktı Filtresi)
         is_hareket = (hr_z > self.z_score_threshold and spo2_z > self.z_score_threshold)
 
-        # Kritik Hayati İstisnalar (Override): Kriz anında hareket filtresini zorla kapat.
+        # Kritik Durum İstisnaları (Kriz anında filtre devre dışı bırakılır)
         if vitals.respiration is not None and (vitals.respiration < 8.0 or vitals.respiration > 25.0):
             is_hareket = False  
         if map_val is not None and map_val < 65.0:
             is_hareket = False  
 
-        # 3. Öğren veya Dondur: Verileri belleğe kaydet
+        # 3. Parametrelerin kayan pencere belleklerine işlenmesi
         self.hr_window.add_value(vitals.heart_rate, is_artifact=is_hareket)
         self.spo2_window.add_value(vitals.sao2, is_artifact=is_hareket)
         self.sys_window.add_value(vitals.systolic_bp, is_artifact=False)
         self.temp_window.add_value(vitals.temperature, is_artifact=False)
         self.rr_window.add_value(vitals.respiration, is_artifact=False)
 
-        # 4. Donanım ve Sinyal Filtreleri (Erken Çıkış)
+        # 4. Sinyal kalitesi ve donanım arıza kontrolleri
         if is_hareket:
             return {"status": "Artifact: Hareket/Titreme Tespit Edildi!", "alarm": False, "map": map_val, "si": si_val, "z_scores": z_skorlari}
 
-        # Asistol ve EKG Kopması Ayrımı
+        # Asistol ve EKG desenkronizasyon ayrımı
         if vitals.heart_rate is not None and vitals.heart_rate <= 5:
             if map_val is not None and map_val >= 65 and vitals.sao2 is not None and vitals.sao2 >= 90.0:
                 return {"status": "Teknik Hata: EKG Kablosu Çıkmış!", "alarm": False, "map": map_val, "si": si_val, "z_scores": z_skorlari}
             else:
                 return {"status": "KRİTİK ALARM: ASİSTOL (Kalp Durması)!", "alarm": True, "map": map_val, "si": si_val, "z_scores": z_skorlari}
 
-        # 5. Klinik Alarm Motoru (Hysteresis ve Persistence ile)
+        # 5. Klinik Alarm Motoru (Persistence ve Hysteresis Uygulaması)
         def update_alarm(alarm_key: str, trigger_condition: bool, safe_condition: bool):
-            """Anlık değişimleri filtreleyen Debounce (Sayaç) motoru"""
+            """Sinyal sıçramalarını süzerek alarmları doğrulamayı sağlayan sayaç yapısı"""
             if trigger_condition:
                 self.counters[alarm_key] += 1
                 if self.counters[alarm_key] >= self.persistence_limit:
@@ -173,7 +166,7 @@ class RiskAnalyzer:
             update_alarm("yuksek_solunum", vitals.respiration > 25, vitals.respiration < 23)
             update_alarm("dusuk_solunum", vitals.respiration < 8, vitals.respiration > 10)
 
-        # Aktif alarmları derle
+        # Aktif alarmların konsolide edilmesi
         tespit_edilen_alarmlar = []
         if self.active_alarms["dusuk_map"]: tespit_edilen_alarmlar.append("Düşük MAP")
         if self.active_alarms["yuksek_si"]: tespit_edilen_alarmlar.append("Yüksek Şok İndeksi")
@@ -182,7 +175,7 @@ class RiskAnalyzer:
         if self.active_alarms["tasikardi"] or self.active_alarms["bradikardi"]: tespit_edilen_alarmlar.append("Anormal Nabız")
         if self.active_alarms["dusuk_solunum"] or self.active_alarms["yuksek_solunum"]: tespit_edilen_alarmlar.append("Anormal Solunum")
 
-        # 6. Karar ve Raporlama
+        # 6. Sonuçların Raporlanması
         if tespit_edilen_alarmlar:
             return {
                 "status": " | ".join(tespit_edilen_alarmlar),
@@ -192,7 +185,7 @@ class RiskAnalyzer:
                 "z_scores": z_skorlari
             }
 
-        # Hiçbir eşik aşılmadıysa ama sinyaller çok dalgalıysa (Erken Uyarı Fazı)
+        # Eşik değerler aşılmadıysa ancak sinyal kararsızlığı yüksekse (Erken Uyarı Aşaması)
         if any(z > self.z_score_threshold for z in z_skorlari.values()):
             return {"status": "Artifact: Sinyal Kalitesi Düşük", "alarm": False, "map": map_val, "si": si_val, "z_scores": z_skorlari}
 

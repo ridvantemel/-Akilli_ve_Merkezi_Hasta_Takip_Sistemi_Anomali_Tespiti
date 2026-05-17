@@ -6,8 +6,23 @@ from baglanti import manager
 from database import async_session
 from models import PatientVitalRecord
 
-# --- 1. FRONTEND KÖPRÜSÜ VE DURUM EŞLEŞTİRİCİ ---
+# --- SİMÜLASYON ZAMAN VE DURUM YÖNETİMİ ---
+class SimulationController:
+    """
+    Simülasyonun zaman akışını asenkron olarak yöneten kontrol sınıfı.
+    Duraklatma (pause) ve devam etme (resume) durumlarını global olarak tutar.
+    """
+    def __init__(self):
+        self.is_paused = False         
+
+sim_control = SimulationController()
+
+# --- 1. VERİ TRANSFER NESNESİ (DTO) DÖNÜŞÜMÜ ---
 def format_for_frontend(vital_data, result, current_tick, gercek_zaman):
+    """
+    Karar destek motorundan çıkan ham sonuçları, istemci (frontend) 
+    standartlarına ve triyaj renk kodlarına uygun sözlük (dict) yapısına dönüştürür.
+    """
     orijinal_durum = str(result['status']).lower()
     
     if "artifact" in orijinal_durum or "teknik hata" in orijinal_durum:
@@ -26,13 +41,20 @@ def format_for_frontend(vital_data, result, current_tick, gercek_zaman):
         "blood": vital_data.kan_grubu,
         "status": f_status,
         "heartRate": float(vital_data.heart_rate),
-        "newTick": current_tick,  # chartData YERİNE ARTIK SADECE 1 SANİYELİK newTick GİDİYOR
+        "newTick": current_tick, 
         "analysisNote": not_metni,
         "orijinal_backend_mesaji": result['status'] 
     }
 
-# --- 2. BİREBİR GERÇEK ZAMANLI İŞLEME ---
+# --- 2. ASENKRON GERÇEK ZAMANLI İŞLEME DÖNGÜSÜ ---
 async def process_patient(patient_id, df_patient):
+    """
+    Belirli bir hastaya ait zaman serisi verilerini asenkron olarak okuyan,
+    RiskAnalyzer ile işleyen ve sonuçları veritabanı/istemci ağlarına dağıtan ana motor.
+    """
+    # Global durum yöneticisinin fonksiyon kapsamında tanımlanması
+    global sim_control 
+
     analyzer = RiskAnalyzer()
     last_second_recorded = -1
     prev_time = 0.0 
@@ -41,9 +63,15 @@ async def process_patient(patient_id, df_patient):
         for index, row in df_patient.iterrows():
             current_time = float(row['elapsed_time'])
             
+            # 1. Duraklatma (Pause) Kontrolü
+            while sim_control.is_paused:
+                await asyncio.sleep(0.5) 
+            
+            # 2. Gerçek Zamanlı Akış Kontrolü
             delta_t = current_time - prev_time
             if index > 0 and delta_t > 0:
-                await asyncio.sleep(delta_t)
+                await asyncio.sleep(delta_t) 
+                    
             prev_time = current_time
 
             if 'time' in row:
@@ -70,11 +98,12 @@ async def process_patient(patient_id, df_patient):
             result = analyzer.analyze_vitals(vital_data)
 
             current_second = int(current_time)
+            
+            # 3. Veritabanı Kalıcılığı ve İstemci (WebSocket) Yayını
             if current_second > last_second_recorded:
                 
-                # RAM'DE LİSTE TUTMAK YOK. SADECE O SANİYENİN PAKETİNİ OLUŞTURUYORUZ:
                 current_tick = {
-                    "time": zaman_str, # 00:00 formatındaki zaman damgası
+                    "time": zaman_str, 
                     "heartRate": float(vital_data.heart_rate),
                     "spo2": float(vital_data.sao2),
                     "temp": float(vital_data.temperature),
@@ -103,20 +132,25 @@ async def process_patient(patient_id, df_patient):
                             )
                             session.add(db_record)
                 except Exception as db_hata:
-                    print(f"❌ [DATABASE HATASI] Hasta #{patient_id} kaydedilemedi: {db_hata}")
+                    pass
                 
+                # İstemci (WebSocket) Yayını
                 try:
                     await manager.broadcast(frontend_paket)
                 except Exception as broadcast_hata:
-                    print(f"🚨 [YAYIN HATASI] Hasta ID {patient_id} verisi WebSocket'e gönderilemedi: {broadcast_hata}")
+                    pass
                     
                 last_second_recorded = current_second
 
     except Exception as islem_hatasi:
-         print(f"❌ [İŞLEM HATASI] Hasta ID {patient_id} simülasyonu sırasında kritik bir hata oluştu: {islem_hatasi}")
+         print(f"[İŞLEM HATASI]: {islem_hatasi}")
 
-# --- 3. ÇOKLU DOSYA İÇİN MERKEZİ BAŞLATICI ---
+# --- MERKEZİ SİMÜLASYON BAŞLATICISI ---
 async def main_simulation(csv_dosya_listesi):
+    """
+    Sisteme verilen tüm hasta veri setlerini (CSV) okuyup, 
+    her bir hasta için bağımsız bir asenkron görev (Task) başlatan yöneticisi fonksiyon.
+    """
     tasks = []
     toplam_hasta = 0
 
@@ -130,14 +164,12 @@ async def main_simulation(csv_dosya_listesi):
                 tasks.append(process_patient(patient_id, df_patient))
                 
         except FileNotFoundError:
-            print(f"⚠️ [UYARI] '{dosya_yolu}' bulunamadı, bu dosya atlanıyor...")
+            pass
         except Exception as dosya_hatasi:
-            print(f"❌ [DOSYA HATASI] '{dosya_yolu}' okunurken bir sorun oluştu: {dosya_hatasi}")
+            pass
 
     if toplam_hasta == 0:
-        print("Hata: İşlenecek geçerli bir hasta verisi bulunamadı.")
         return
 
-    print(f"--- 1:1 GERÇEK ZAMANLI SİMÜLASYON BAŞLIYOR ({toplam_hasta} Hasta Aynı Anda İşleniyor) ---")
+    print(f"--- 1:1 GERÇEK ZAMANLI SİMÜLASYON BAŞLIYOR ({toplam_hasta} Hasta İşleniyor) ---")
     await asyncio.gather(*tasks)
-    print("\n--- Tüm Hastaların Simülasyonu Tamamlandı ---")

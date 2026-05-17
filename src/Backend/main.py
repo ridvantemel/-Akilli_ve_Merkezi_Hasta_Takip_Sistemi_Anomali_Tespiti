@@ -1,20 +1,21 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
+from simulation import main_simulation, sim_control
 from datetime import datetime, timedelta
 from sqlalchemy import select, func, text 
 from models import User
 import schemas
 
-# Kendi yazdığımız modüller
+# Proje içi modül içe aktarımları
 from baglanti import manager
 from simulation import main_simulation 
 from database import init_db, async_session
-from models import PatientVitalRecord,PatientNote
+from models import PatientVitalRecord, PatientNote
 
 app = FastAPI()
 
-# Güvenlik Duvarı İzni (CORS)
+# CORS (Cross-Origin Resource Sharing) Yapılandırması
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  
@@ -23,12 +24,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Test Kapısı
+# Health Check (Sistem Durumu) Endpoint'i
 @app.get("/")
 async def root():
     return {"mesaj": "HealthGuard API Sapasağlam Çalışıyor!"}
 
-# --- KLİNİK NOTLAR İÇİN ENDPOINTLER ---
+# --- KLİNİK NOT (PATIENT NOTES) ENDPOINT'LERİ ---
 
 @app.post("/api/patients/{patient_id}/notes")
 async def add_patient_note(patient_id: int, note: schemas.NoteCreate):
@@ -38,7 +39,7 @@ async def add_patient_note(patient_id: int, note: schemas.NoteCreate):
                 patient_id=patient_id,
                 doctor_name=note.doctor_name,
                 note_text=note.note_text,
-                simulation_time=note.simulation_time # Frontend'den gelen simülasyon saati
+                simulation_time=note.simulation_time # Simülasyon zaman damgası
             )
             session.add(yeni_not)
         return {"success": True, "mesaj": "Not başarıyla kaydedildi"}
@@ -46,7 +47,7 @@ async def add_patient_note(patient_id: int, note: schemas.NoteCreate):
 @app.get("/api/patients/{patient_id}/notes")
 async def get_patient_notes(patient_id: int):
     async with async_session() as session:
-        # Notları id'ye göre en yeniden eskiye sıralayarak getir
+        # Notların kronolojik olarak ters sırada (en yeniden eskiye) getirilmesi
         stmt = select(PatientNote).where(PatientNote.patient_id == patient_id).order_by(PatientNote.id.desc())
         result = await session.execute(stmt)
         notes = result.scalars().all()
@@ -57,22 +58,23 @@ async def get_patient_notes(patient_id: int):
                 "id": n.id,
                 "doctor_name": n.doctor_name,
                 "note_text": n.note_text,
-                "time": n.simulation_time # Gerçek saat yerine artık "00:14" gibi simülasyon saati dönecek
+                "time": n.simulation_time 
             })
             
         return {"success": True, "notes": formatted_notes}
 
-# ================= KUSURSUZLAŞTIRILMIŞ ANALİTİK ENDPOINT'I =================
+# --- GEÇMİŞ VERİ VE ANALİTİK ENDPOINT'İ ---
 @app.get("/api/patients/{patient_id}/analytics")
 async def get_patient_analytics(patient_id: int, range_type: str = Query("1h", description="5m, 1h veya 24h")):
     """
-    Geçmiş verileri 00:00 (dakika:saniye) formatında ve mükemmel kronolojik sırada getiren API.
+    Belirli zaman aralıklarına (5m, 1h, 24h) göre hastanın geçmiş hayati bulgularını 
+    kronolojik olarak döndüren analitik API'si.
     """
     async with async_session() as session:
         
-        # 1. CANLI GRAFİK İLKLENDİRMESİ (Son 5 Dakika - ID Sıralı)
+        # 1. Son 5 Dakikalık Veri (Canlı Grafik Senkronizasyonu)
         if range_type == "5m":
-            # created_at yerine benzersiz oto-artan 'id' kullanılarak zaman kayması engellenir
+            # Zaman kaymasını önlemek için birincil anahtar (ID) tabanlı sıralama
             stmt = select(PatientVitalRecord).where(
                 PatientVitalRecord.patient_id == patient_id
             ).order_by(PatientVitalRecord.id.desc()).limit(300)
@@ -95,7 +97,7 @@ async def get_patient_analytics(patient_id: int, range_type: str = Query("1h", d
                 })
             return {"range": "5m", "total_points": len(chart_data), "data": chart_data}
             
-        # 2. SON 1 SAAT (Tüm Akış - ID Sıralı)
+        # 2. Son 1 Saatlik Veri (Tam Çözünürlük)
         elif range_type == "1h":
             stmt = select(PatientVitalRecord).where(
                 PatientVitalRecord.patient_id == patient_id
@@ -120,7 +122,7 @@ async def get_patient_analytics(patient_id: int, range_type: str = Query("1h", d
                 })
             return {"range": "1h", "total_points": len(chart_data), "data": chart_data}
             
-        # 3. SON 24 SAAT (Dakika Dakika Gruplanmış ve Seyreltilmiş)
+        # 3. Son 24 Saatlik Veri (SQL Aggregation ile Seyreltilmiş Veri Seti)
         elif range_type == "24h":
             trunc_minute = func.date_trunc('minute', PatientVitalRecord.created_at)
             stmt = select(
@@ -155,55 +157,47 @@ async def get_patient_analytics(patient_id: int, range_type: str = Query("1h", d
                 })
             return {"range": "24h", "total_points": len(chart_data), "data": chart_data}
 
-# Canlı veri borusu
+# --- WEBSOCKET BAĞLANTI YÖNETİMİ ---
 @app.websocket("/ws/monitor")
 async def websocket_endpoint(websocket: WebSocket):
-    print("🟡 BİRİ BAĞLANMAYA ÇALIŞIYOR (KAPI ÇALINDI)...")
     await manager.connect(websocket)
-    print("🟢 KAPILARI AÇTIK, NEXT.JS BAĞLANTISI BAŞARILI!")
     try:
         while True:
             data = await websocket.receive_text() 
     except WebSocketDisconnect:
         manager.disconnect(websocket)
-        print("🔴 NEXT.JS BAĞLANTISI KOPTU.")
 
 @app.on_event("startup")
 async def startup_event():
     print("Veritabanı tabloları kontrol ediliyor...")
     await init_db()
     
-    # EKRAN TEMİZLEME VE SIFIRLAMA ADIMI
+    # Veritabanı Temizleme ve Başlangıç Durumu Yapılandırması
     print("Eski simülasyon kalıntıları temizleniyor...")
     try:
         async with async_session() as session:
             async with session.begin():
-                # DİKKAT: Virgül koyarak hem patient_vitals hem de patient_notes tablosunu ekledik.
-                # RESTART IDENTITY komutu sayesinde ID sayaçları da tekrar 1'den başlayacak.
-                # 'users' tablosuna dokunmadığımız için doktor hesapları asla silinmez!
+                # Simülasyon verilerinin (vitals ve notes) sıfırlanması. 'users' tablosu korunur.
                 await session.execute(text("TRUNCATE TABLE patient_vitals, patient_notes RESTART IDENTITY;"))
-        print("🗑️ Hasta sensör verileri ve klinik notlar sıfırlandı. Doktor hesapları KORUNDU.")
     except Exception as e:
-        print(f"⚠️ Sıfırlama adımı atlandı: {e}")
+        print(f"Sıfırlama adımı atlandı: {e}")
 
-    # İLK YÖNETİCİ HESABINI OLUŞTUR (Eğer hiç kullanıcı yoksa)
+    # Varsayılan Yönetici/Doktor Hesabının Oluşturulması (Seed Data)
     try:
         async with async_session() as session:
             result = await session.execute(select(User))
             if not result.scalars().first():
                 print("👤 Veritabanında hiç kullanıcı yok. Varsayılan Dr. Züleyha hesabı oluşturuluyor...")
                 seed_user = User(
-                    personel_no="272727", 
-                    password="ceng123", 
-                    name="Dr. Züleyha Gültekin", 
-                    role="Kardiyoloji Uzmanı"
+                    personel_no="admin", 
+                    password="admin", 
+                    name="admin", 
+                    role="admin"
                 )
                 session.add(seed_user)
                 await session.commit()
     except Exception as e:
          print(f"Kullanıcı kontrolü hatası: {e}")
-
-    
 
     hedef_dosyalar = [
         "../Database/apne_hasta.csv",
@@ -222,7 +216,7 @@ async def startup_event():
 @app.post("/api/auth/login")
 async def login(req: schemas.LoginRequest):
     """
-    Kullanıcının veritabanındaki bilgilerini kontrol eden giriş kapısı.
+    Kullanıcı kimlik doğrulama (Authentication) işlemi.
     """
     async with async_session() as session:
         stmt = select(User).where(User.personel_no == req.personel_no, User.password == req.password)
@@ -237,3 +231,15 @@ async def login(req: schemas.LoginRequest):
             }
         else:
             return {"success": False, "mesaj": "Personel numarası veya şifre hatalı!"}
+        
+# --- SİMÜLASYON KONTROL (ZAMAN YÖNETİMİ) ENDPOINT'LERİ ---
+
+@app.get("/api/kontrol/dur")
+async def durdur():
+    sim_control.is_paused = True
+    return {"success": True, "mesaj": "Simülasyon donduruldu."}
+
+@app.get("/api/kontrol/devam")
+async def devam_et():
+    sim_control.is_paused = False
+    return {"success": True, "mesaj": "Simülasyon normal akışına döndü."}
